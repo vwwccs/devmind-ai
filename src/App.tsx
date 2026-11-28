@@ -8,19 +8,16 @@ import {
   CheckCircle2,
   ChevronDown,
   Code2,
-  Command,
   FileCode2,
   Folder,
   FolderPlus,
-  Globe,
   LayoutDashboard,
   MessageSquare,
   Monitor,
   Play,
   Plus,
-  Search,
   Send,
-  Settings,
+  Settings as SettingsIcon,
   ShieldCheck,
   Sparkles,
   Terminal,
@@ -33,11 +30,12 @@ import {
   Cpu,
   HardDrive,
   Github,
-  Clock3,
   PanelLeftClose,
   PanelRightClose,
   type LucideIcon,
 } from 'lucide-react';
+
+import Settings from './components/Settings';
 
 type Agent = {
   name: string;
@@ -120,14 +118,18 @@ function App() {
   const [activePage, setActivePage] = useState('Dashboard');
   const [activeAgent, setActiveAgent] = useState('Developer');
   const [activeFile, setActiveFile] = useState('App.tsx');
+
   const [message, setMessage] = useState('');
   const [projectName, setProjectName] = useState('');
   const [showProjectInput, setShowProjectInput] = useState(false);
+
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [chatOpen, setChatOpen] = useState(true);
   const [terminalOpen, setTerminalOpen] = useState(false);
+
   const [code, setCode] = useState(initialCode);
   const [terminalCommand, setTerminalCommand] = useState('');
+
   const [terminalOutput, setTerminalOutput] = useState<string[]>([
     'DevMind AI Terminal',
     'Демонстрационный режим. Команды пока не выполняются в Windows.',
@@ -203,6 +205,7 @@ function App() {
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(code);
+
       setTerminalOutput((previous) => [
         ...previous,
         'Код скопирован в буфер обмена.',
@@ -401,7 +404,7 @@ function App() {
             <h2>Подключения</h2>
             <p>Состояние основных модулей</p>
           </div>
-          <Settings size={19} className="muted-icon" />
+          <SettingsIcon size={19} className="muted-icon" />
         </div>
 
         <div className="connection-grid">
@@ -699,6 +702,8 @@ function App() {
         return renderTerminal();
       case 'AI Chat':
         return renderChat();
+      case 'Settings':
+        return <Settings onBack={() => setActivePage('Dashboard')} />;
       default:
         return renderDashboard();
     }
@@ -711,10 +716,12 @@ function App() {
           <div className="brand-logo">
             <BrainCircuit size={23} />
           </div>
+
           <div className="brand-text">
             <strong>DevMind</strong>
             <span>AI WORKSPACE</span>
           </div>
+
           <button
             className="icon-button sidebar-close"
             onClick={() => setSidebarOpen(false)}
@@ -753,6 +760,7 @@ function App() {
                 >
                   <Icon size={18} />
                   <span>{item.name}</span>
+
                   {item.name === 'AI Chat' && (
                     <span className="nav-badge">AI</span>
                   )}
@@ -796,10 +804,10 @@ function App() {
           </div>
 
           <button
-            className="nav-item"
+            className={`nav-item ${activePage === 'Settings' ? 'active' : ''}`}
             onClick={() => setActivePage('Settings')}
           >
-            <Settings size={18} />
+            <SettingsIcon size={18} />
             <span>Settings</span>
           </button>
 
@@ -853,7 +861,7 @@ function App() {
               onClick={() => setActivePage('Settings')}
               aria-label="Настройки"
             >
-              <Settings size={18} />
+              <SettingsIcon size={18} />
             </button>
 
             <div className="topbar-avatar">D</div>
@@ -886,6 +894,7 @@ function App() {
               <div className="chat-header-icon">
                 <Bot size={19} />
               </div>
+
               <div>
                 <strong>DevMind AI</strong>
                 <span>AI Assistant · Demo</span>
@@ -900,6 +909,7 @@ function App() {
               >
                 <Trash2 size={16} />
               </button>
+
               <button
                 className="icon-button"
                 onClick={() => setChatOpen(false)}
@@ -912,6 +922,7 @@ function App() {
 
           <div className="chat-agent-selector compact">
             <Sparkles size={16} />
+
             <select
               value={activeAgent}
               onChange={(event) => setActiveAgent(event.target.value)}
@@ -922,6 +933,7 @@ function App() {
                 </option>
               ))}
             </select>
+
             <ChevronDown size={14} />
           </div>
 
@@ -1005,3 +1017,4 @@ function App() {
 }
 
 export default App;
+
