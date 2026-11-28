@@ -1,0 +1,420 @@
+
+/* =========================================
+   DEVMIND AI — MONACO EDITOR
+   DARK GLASS THEME
+========================================= */
+
+.devmind-editor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 650px;
+  min-height: 400px;
+  overflow: hidden;
+  color: #e9edff;
+  border: 1px solid rgba(139, 159, 235, 0.16);
+  border-radius: 16px;
+  background: rgba(12, 17, 31, 0.92);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  animation: devmind-editor-enter 0.35s ease;
+}
+
+@keyframes devmind-editor-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* HEADER */
+
+.devmind-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-height: 65px;
+  padding: 0 17px;
+  border-bottom: 1px solid rgba(145, 163, 225, 0.12);
+  background: rgba(21, 27, 45, 0.72);
+}
+
+.devmind-editor-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.devmind-editor-title > svg {
+  color: #91a2ff;
+}
+
+.devmind-editor-title div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.devmind-editor-title strong {
+  color: #edf0ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.devmind-editor-title span {
+  color: #7884a3;
+  font-size: 9px;
+}
+
+.devmind-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.devmind-editor-button,
+.devmind-editor-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 10px;
+  color: #9da9c8;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 10px;
+  transition: 0.2s ease;
+}
+
+.devmind-editor-button:hover {
+  color: white;
+  border-color: rgba(139, 159, 235, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.devmind-editor-save {
+  padding: 0 13px;
+  color: white;
+  border-color: rgba(121, 145, 255, 0.28);
+  background: linear-gradient(110deg, #526fe1, #7959d6);
+  box-shadow: 0 4px 14px rgba(85, 105, 224, 0.2);
+  font-weight: 700;
+}
+
+.devmind-editor-save:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(85, 105, 224, 0.32);
+}
+
+/* EDITOR BODY */
+
+.devmind-editor-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* FILE EXPLORER */
+
+.devmind-file-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 205px;
+  min-width: 155px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  border-right: 1px solid rgba(145, 163, 225, 0.12);
+  background: rgba(9, 13, 25, 0.65);
+}
+
+.devmind-file-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  padding: 0 13px;
+  color: #7f8ba9;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+}
+
+.devmind-file-heading button,
+.devmind-file-remove,
+.devmind-editor-tab button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  color: #8692b1;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  transition: 0.2s;
+}
+
+.devmind-file-heading button:hover,
+.devmind-file-remove:hover,
+.devmind-editor-tab button:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.devmind-new-file {
+  display: flex;
+  gap: 5px;
+  padding: 0 9px 10px;
+}
+
+.devmind-new-file input {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  color: white;
+  border: 1px solid rgba(122, 145, 255, 0.3);
+  border-radius: 6px;
+  outline: none;
+  background: rgba(5, 9, 19, 0.8);
+  font-size: 9px;
+}
+
+.devmind-new-file input:focus {
+  border-color: #8297ff;
+}
+
+.devmind-new-file button {
+  padding: 0 9px;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  background: #647ff0;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.devmind-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 7px 12px;
+}
+
+.devmind-file-item {
+  display: flex;
+  align-items: center;
+  min-height: 35px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transition: 0.18s;
+}
+
+.devmind-file-item:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.devmind-file-item.active {
+  border-color: rgba(115, 140, 255, 0.18);
+  background: rgba(101, 125, 239, 0.13);
+}
+
+.devmind-file-select {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  height: 33px;
+  padding: 0 8px;
+  color: #a8b2ce;
+  text-align: left;
+  border: none;
+  background: transparent;
+  font-size: 10px;
+}
+
+.devmind-file-select svg {
+  flex-shrink: 0;
+  color: #829bff;
+}
+
+.devmind-file-select span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.devmind-file-item.active .devmind-file-select {
+  color: #e0e6ff;
+}
+
+.devmind-file-remove {
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  opacity: 0;
+}
+
+.devmind-file-item:hover .devmind-file-remove {
+  opacity: 1;
+}
+
+.devmind-unsaved-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #b9a2ff;
+  box-shadow: 0 0 8px rgba(185, 162, 255, 0.5);
+}
+
+/* MAIN EDITOR */
+
+.devmind-editor-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #0d1220;
+}
+
+.devmind-editor-tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 0 13px;
+  color: #d1d9f5;
+  border-bottom: 1px solid rgba(145, 163, 225, 0.12);
+  background: rgba(16, 22, 37, 0.85);
+  font-size: 10px;
+}
+
+.devmind-editor-tab > svg {
+  color: #92a4ff;
+}
+
+.devmind-editor-tab > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.devmind-editor-tab button {
+  margin-left: auto;
+}
+
+.devmind-monaco {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* STATUS BAR */
+
+.devmind-editor-status {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 25px;
+  padding: 0 12px;
+  color: #aebcf5;
+  border-top: 1px solid rgba(145, 163, 225, 0.12);
+  background: linear-gradient(90deg, #344f9e, #57458f);
+  font-size: 9px;
+}
+
+.devmind-editor-status span:last-child {
+  margin-left: auto;
+  color: #d9dcff;
+}
+
+/* SCROLLBARS */
+
+.devmind-file-sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.devmind-file-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.devmind-file-sidebar::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: rgba(132, 149, 194, 0.22);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  .devmind-editor {
+    height: 540px;
+  }
+
+  .devmind-file-sidebar {
+    width: 145px;
+    min-width: 115px;
+  }
+
+  .devmind-editor-header {
+    padding: 0 10px;
+  }
+
+  .devmind-editor-actions {
+    gap: 2px;
+  }
+
+  .devmind-editor-button {
+    padding: 0 7px;
+  }
+
+  .devmind-editor-save {
+    width: 35px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .devmind-editor-save svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .devmind-editor {
+    height: 480px;
+  }
+
+  .devmind-file-sidebar {
+    width: 105px;
+    min-width: 95px;
+  }
+
+  .devmind-file-select {
+    gap: 5px;
+    padding: 0 5px;
+    font-size: 9px;
+  }
+
+  .devmind-editor-title span {
+    display: none;
+  }
+
+  .devmind-editor-status {
+    gap: 8px;
+    font-size: 8px;
+  }
+}
