@@ -1,6 +1,10 @@
 
 import type { AIProvider } from './ai';
 
+// ==========================================
+// TYPES
+// ==========================================
+
 export type AIProviderConfig = {
   provider: AIProvider;
   model: string;
@@ -14,6 +18,10 @@ export type AIProviderInfo = {
   defaultModel: string;
   local: boolean;
 };
+
+// ==========================================
+// PROVIDERS
+// ==========================================
 
 export const AI_PROVIDERS: AIProviderInfo[] = [
   {
@@ -40,11 +48,15 @@ export const AI_PROVIDERS: AIProviderInfo[] = [
   {
     id: 'custom',
     name: 'Custom API',
-    description: 'Совместимый пользовательский API',
+    description: 'Пользовательский совместимый API',
     defaultModel: 'custom-model',
     local: false,
   },
 ];
+
+// ==========================================
+// PROVIDER INFORMATION
+// ==========================================
 
 export function getProviderInfo(
   provider: AIProvider
@@ -54,17 +66,46 @@ export function getProviderInfo(
   );
 
   if (!info) {
-    throw new Error(`AI Provider "${provider}" не найден.`);
+    throw new Error(
+      `AI Provider "${provider}" не найден.`
+    );
   }
 
   return info;
 }
+
+// ==========================================
+// MODEL MANAGEMENT
+// ==========================================
 
 export function getDefaultModel(
   provider: AIProvider
 ): string {
   return getProviderInfo(provider).defaultModel;
 }
+
+export function validateModel(
+  provider: AIProvider,
+  model?: string
+): string {
+  const cleaned = model?.trim();
+
+  if (!cleaned) {
+    return getDefaultModel(provider);
+  }
+
+  if (cleaned.length > 150) {
+    throw new Error(
+      'Название AI-модели слишком длинное.'
+    );
+  }
+
+  return cleaned;
+}
+
+// ==========================================
+// PROVIDER CONFIGURATION
+// ==========================================
 
 export function getProviderConfig(
   provider: AIProvider,
@@ -75,10 +116,62 @@ export function getProviderConfig(
 
   return {
     provider,
-    model: model?.trim() || info.defaultModel,
-    baseUrl: baseUrl?.trim() || undefined,
+    model: validateModel(provider, model),
+    baseUrl: normalizeBaseUrl(baseUrl),
   };
 }
+
+// ==========================================
+// URL MANAGEMENT
+// ==========================================
+
+export function normalizeBaseUrl(
+  baseUrl?: string
+): string | undefined {
+  const cleaned = baseUrl?.trim();
+
+  if (!cleaned) {
+    return undefined;
+  }
+
+  if (cleaned.length > 500) {
+    throw new Error('API URL слишком длинный.');
+  }
+
+  let url: URL;
+
+  try {
+    url = new URL(cleaned);
+  } catch {
+    throw new Error(
+      'Некорректный адрес API. Укажи полный URL с https:// или http://.'
+    );
+  }
+
+  if (
+    url.protocol !== 'https:' &&
+    url.protocol !== 'http:'
+  ) {
+    throw new Error(
+      'Поддерживаются только HTTP и HTTPS адреса.'
+    );
+  }
+
+  if (
+    url.username ||
+    url.password
+  ) {
+    throw new Error(
+      'Не указывай логин и пароль непосредственно в URL.'
+    );
+  }
+
+  return cleaned.replace(/\/+$/, '');
+}
+
+// ==========================================
+// PROVIDER HELPERS
+// ==========================================
 
 export function isLocalProvider(
   provider: AIProvider
@@ -87,9 +180,27 @@ export function isLocalProvider(
 }
 
 export function getAllProviders(): AIProviderInfo[] {
-  return AI_PROVIDERS;
+  return AI_PROVIDERS.map((provider) => ({
+    ...provider,
+  }));
 }
 
 export function getRecommendedProvider(): AIProvider {
   return 'groq';
+}
+
+// ==========================================
+// PROVIDER LABELS
+// ==========================================
+
+export function getProviderName(
+  provider: AIProvider
+): string {
+  return getProviderInfo(provider).name;
+}
+
+export function getProviderDescription(
+  provider: AIProvider
+): string {
+  return getProviderInfo(provider).description;
 }
