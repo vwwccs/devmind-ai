@@ -104,24 +104,6 @@ export function validateModel(
 }
 
 // ==========================================
-// PROVIDER CONFIGURATION
-// ==========================================
-
-export function getProviderConfig(
-  provider: AIProvider,
-  model?: string,
-  baseUrl?: string
-): AIProviderConfig {
-  const info = getProviderInfo(provider);
-
-  return {
-    provider,
-    model: validateModel(provider, model),
-    baseUrl: normalizeBaseUrl(baseUrl),
-  };
-}
-
-// ==========================================
 // URL MANAGEMENT
 // ==========================================
 
@@ -157,16 +139,31 @@ export function normalizeBaseUrl(
     );
   }
 
-  if (
-    url.username ||
-    url.password
-  ) {
+  if (url.username || url.password) {
     throw new Error(
       'Не указывай логин и пароль непосредственно в URL.'
     );
   }
 
   return cleaned.replace(/\/+$/, '');
+}
+
+// ==========================================
+// PROVIDER CONFIGURATION
+// ==========================================
+
+export function getProviderConfig(
+  provider: AIProvider,
+  model?: string,
+  baseUrl?: string
+): AIProviderConfig {
+  getProviderInfo(provider);
+
+  return {
+    provider,
+    model: validateModel(provider, model),
+    baseUrl: normalizeBaseUrl(baseUrl),
+  };
 }
 
 // ==========================================
@@ -203,4 +200,134 @@ export function getProviderDescription(
   provider: AIProvider
 ): string {
   return getProviderInfo(provider).description;
+}
+
+// ==========================================
+// AUTO PROVIDER SELECTION
+// ==========================================
+
+export function resolveProvider(
+  provider?: AIProvider
+): AIProvider {
+  if (!provider) {
+    return getRecommendedProvider();
+  }
+
+  getProviderInfo(provider);
+
+  return provider;
+}
+
+// ==========================================
+// AUTO MODEL SELECTION
+// ==========================================
+
+export function resolveModel(
+  provider?: AIProvider,
+  model?: string
+): AIProviderConfig {
+  const selectedProvider = resolveProvider(provider);
+
+  return getProviderConfig(
+    selectedProvider,
+    model
+  );
+}
+
+// ==========================================
+// OLLAMA CONFIGURATION
+// ==========================================
+
+export const OLLAMA_DEFAULT_URL =
+  'http://127.0.0.1:11434';
+
+export function getOllamaConfig(
+  model?: string,
+  baseUrl?: string
+): AIProviderConfig {
+  return getProviderConfig(
+    'ollama',
+    model || 'llama3.2',
+    baseUrl || OLLAMA_DEFAULT_URL
+  );
+}
+
+// ==========================================
+// OLLAMA CONNECTION CHECK
+// ==========================================
+
+export async function checkOllamaConnection(
+  baseUrl?: string
+): Promise<boolean> {
+  const url = normalizeBaseUrl(
+    baseUrl || OLLAMA_DEFAULT_URL
+  );
+
+  if (!url) {
+    return false;
+  }
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 3000);
+
+  try {
+    const response = await fetch(
+      `${url}/api/tags`,
+      {
+        method: 'GET',
+        signal: controller.signal,
+      }
+    );
+
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// ==========================================
+// MODEL LIST
+// ==========================================
+
+export async function getOllamaModels(
+  baseUrl?: string
+): Promise<string[]> {
+  const url = normalizeBaseUrl(
+    baseUrl || OLLAMA_DEFAULT_URL
+  );
+
+  if (!url) {
+    return [];
+  }
+
+  try {
+    const response = await fetch(
+      `${url}/api/tags`
+    );
+
+    if (!response.ok) {
+      return [];
+    }
+
+    const data = await response.json() as {
+      models?: Array<{
+        name?: string;
+      }>;
+    };
+
+    return (data.models || [])
+      .map((item) => item.name)
+      .filter(
+        (name): name is string =>
+          typeof name === 'string' &&
+          name.length > 0
+      );
+  } catch {
+    return [];
+  }
 }
