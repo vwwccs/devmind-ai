@@ -11,7 +11,9 @@ import {
   Code2,
   Copy,
   Cpu,
+  Database,
   FileCode2,
+  FileText,
   Folder,
   FolderPlus,
   Github,
@@ -19,10 +21,12 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquare,
+  Palette,
   PanelLeftClose,
   PanelRightClose,
   Play,
   Plus,
+  Search,
   Send,
   Settings as SettingsIcon,
   ShieldCheck,
@@ -40,11 +44,14 @@ import ChatPanel from './components/ChatPanel';
 import { sendAIMessage } from './services/ai';
 import { loadData, saveData } from './services/storage';
 
-type Agent = {
-  name: string;
-  description: string;
-  icon: LucideIcon;
-};
+import {
+  AGENTS,
+  type AgentRole,
+} from './services/agentManager';
+
+// ==========================================
+// TYPES
+// ==========================================
 
 type Project = {
   id: number;
@@ -60,16 +67,6 @@ type AIHistoryMessage = {
 
 type AIStatus = 'online' | 'offline' | 'connecting';
 
-type AgentRole =
-  | 'Developer'
-  | 'Architect'
-  | 'Debugger'
-  | 'Security'
-  | 'Database'
-  | 'UIDesigner'
-  | 'Documentation'
-  | 'Research';
-
 type AppPage =
   | 'Dashboard'
   | 'Explorer'
@@ -78,28 +75,56 @@ type AppPage =
   | 'AI Chat'
   | 'Settings';
 
-const agents: Agent[] = [
-  {
-    name: 'Architect',
-    description: 'Проектирование архитектуры',
-    icon: BrainCircuit,
-  },
-  {
-    name: 'Developer',
-    description: 'Написание и изменение кода',
-    icon: Code2,
-  },
-  {
-    name: 'Debugger',
-    description: 'Поиск и исправление ошибок',
-    icon: Bug,
-  },
-  {
-    name: 'Security',
-    description: 'Проверка безопасности',
-    icon: ShieldCheck,
-  },
-];
+// ==========================================
+// AGENT ICONS
+// ==========================================
+
+const AGENT_ICONS: Record<AgentRole, LucideIcon> = {
+  Architect: BrainCircuit,
+  Developer: Code2,
+  Debugger: Bug,
+  Tester: CheckCircle2,
+  Security: ShieldCheck,
+  Database: Database,
+  UIDesigner: Palette,
+  Documentation: FileText,
+  Research: Search,
+};
+
+// Используем единый список из agentManager.ts.
+const agents = AGENTS.map((agent) => ({
+  ...agent,
+  icon: AGENT_ICONS[agent.id],
+}));
+
+// ==========================================
+// AGENT NORMALIZATION
+// ==========================================
+
+function normalizeAgentRole(value: string): AgentRole {
+  const normalized = value
+    .toLowerCase()
+    .replace(/[\s_-]/g, '');
+
+  const roles: Record<string, AgentRole> = {
+    architect: 'Architect',
+    developer: 'Developer',
+    debugger: 'Debugger',
+    tester: 'Tester',
+    security: 'Security',
+    database: 'Database',
+    designer: 'UIDesigner',
+    uidesigner: 'UIDesigner',
+    documentation: 'Documentation',
+    research: 'Research',
+  };
+
+  return roles[normalized] ?? 'Developer';
+}
+
+// ==========================================
+// INITIAL DATA
+// ==========================================
 
 const initialProjects: Project[] = [
   {
@@ -137,25 +162,9 @@ function App() {
 export default App;
 `;
 
-const agentNameMap: Record<string, AgentRole> = {
-  developer: 'Developer',
-  architect: 'Architect',
-  debugger: 'Debugger',
-  security: 'Security',
-  database: 'Database',
-  designer: 'UIDesigner',
-  documentation: 'Documentation',
-  research: 'Research',
-  tester: 'Developer',
-  Developer: 'Developer',
-  Architect: 'Architect',
-  Debugger: 'Debugger',
-  Security: 'Security',
-  Database: 'Database',
-  UIDesigner: 'UIDesigner',
-  Documentation: 'Documentation',
-  Research: 'Research',
-};
+// ==========================================
+// NAVIGATION
+// ==========================================
 
 const navigation: {
   name: AppPage;
@@ -168,26 +177,35 @@ const navigation: {
   { name: 'AI Chat', icon: MessageSquare },
 ];
 
+// ==========================================
+// APP
+// ==========================================
+
 function App() {
   const [activePage, setActivePage] =
     useState<AppPage>('Dashboard');
 
   const [activeAgent, setActiveAgent] =
-    useState('Developer');
+    useState<AgentRole>('Developer');
 
   const [activeFile, setActiveFile] =
     useState('App.tsx');
 
   const [projectName, setProjectName] = useState('');
+
   const [showProjectInput, setShowProjectInput] =
     useState(false);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
+
   const [chatOpen, setChatOpen] = useState(true);
+
   const [terminalOpen, setTerminalOpen] = useState(false);
 
   const [code, setCode] = useState(initialCode);
-  const [terminalCommand, setTerminalCommand] = useState('');
+
+  const [terminalCommand, setTerminalCommand] =
+    useState('');
 
   const [aiStatus, setAIStatus] =
     useState<AIStatus>('offline');
@@ -203,13 +221,19 @@ function App() {
     loadData<Project[]>('projects', initialProjects),
   );
 
-  // Сохранение проектов.
+  // ========================================
+  // PROJECT STORAGE
+  // ========================================
+
   const updateProjects = (nextProjects: Project[]) => {
     setProjects(nextProjects);
     saveData('projects', nextProjects);
   };
 
-  // Отправка сообщения AI.
+  // ========================================
+  // AI MESSAGE HANDLER
+  // ========================================
+
   const handleSendAIMessage = async (
     message: string,
     model: string,
@@ -220,22 +244,30 @@ function App() {
     setAIStatus('connecting');
 
     try {
+      const selectedRole = normalizeAgentRole(agent);
+
+      const selectedProvider =
+        model === 'groq'
+          ? 'groq'
+          : model === 'ollama'
+            ? 'ollama'
+            : undefined;
+
+      const selectedModel =
+        model === 'auto' ||
+        model === 'groq' ||
+        model === 'ollama'
+          ? undefined
+          : model;
+
       const response = await sendAIMessage({
-        message,
+        message: message.trim(),
 
-        model:
-          model === 'auto'
-            ? undefined
-            : model,
+        agent: selectedRole,
 
-        provider:
-          model === 'groq'
-            ? 'groq'
-            : model === 'ollama'
-              ? 'ollama'
-              : undefined,
+        provider: selectedProvider,
 
-        agent: agentNameMap[agent] || 'Developer',
+        model: selectedModel,
 
         useMemory,
 
@@ -248,6 +280,7 @@ function App() {
           .slice(-20),
       });
 
+      setActiveAgent(selectedRole);
       setAIStatus('online');
 
       return response.reply;
@@ -264,7 +297,10 @@ function App() {
     }
   };
 
-  // Создание проекта.
+  // ========================================
+  // PROJECT ACTIONS
+  // ========================================
+
   const createProject = () => {
     const name = projectName.trim();
 
@@ -283,7 +319,6 @@ function App() {
     setShowProjectInput(false);
   };
 
-  // Удаление проекта.
   const deleteProject = (id: number) => {
     const confirmed = window.confirm(
       'Удалить этот проект из рабочего пространства?',
@@ -296,7 +331,10 @@ function App() {
     );
   };
 
-  // Демонстрационный терминал.
+  // ========================================
+  // TERMINAL DEMO
+  // ========================================
+
   const runTerminalCommand = () => {
     const command = terminalCommand.trim();
 
@@ -312,7 +350,10 @@ function App() {
     setTerminalCommand('');
   };
 
-  // Копирование кода.
+  // ========================================
+  // COPY CODE
+  // ========================================
+
   const copyCode = async () => {
     try {
       await navigator.clipboard.writeText(code);
@@ -329,7 +370,19 @@ function App() {
     }
   };
 
-  // Dashboard.
+  // ========================================
+  // AGENT SELECTION
+  // ========================================
+
+  const selectAgent = (role: AgentRole) => {
+    setActiveAgent(role);
+    setActivePage('AI Chat');
+  };
+
+  // ========================================
+  // DASHBOARD
+  // ========================================
+
   const renderDashboard = () => (
     <div className="dashboard-page">
       <div className="page-heading">
@@ -372,7 +425,7 @@ function App() {
 
           <span>AI Agents</span>
           <strong>{agents.length}</strong>
-          <small>Доступно в интерфейсе</small>
+          <small>Специализированные агенты</small>
         </div>
 
         <div className="stat-card">
@@ -481,9 +534,7 @@ function App() {
 
                 <button
                   className="icon-button"
-                  onClick={() => {
-                    setActivePage('Editor');
-                  }}
+                  onClick={() => setActivePage('Editor')}
                   aria-label="Открыть проект"
                 >
                   <ChevronDown size={17} />
@@ -509,7 +560,7 @@ function App() {
           <div className="section-heading">
             <div>
               <h2>AI Agents</h2>
-              <p>Специализированные помощники</p>
+              <p>Все специализированные помощники</p>
             </div>
 
             <Sparkles
@@ -525,15 +576,12 @@ function App() {
               return (
                 <button
                   className={`agent-item ${
-                    activeAgent === agent.name
+                    activeAgent === agent.id
                       ? 'selected'
                       : ''
                   }`}
-                  key={agent.name}
-                  onClick={() => {
-                    setActiveAgent(agent.name);
-                    setActivePage('AI Chat');
-                  }}
+                  key={agent.id}
+                  onClick={() => selectAgent(agent.id)}
                 >
                   <div className="agent-icon">
                     <Icon size={19} />
@@ -544,7 +592,7 @@ function App() {
                     <span>{agent.description}</span>
                   </div>
 
-                  {activeAgent === agent.name && (
+                  {activeAgent === agent.id && (
                     <CheckCircle2
                       size={17}
                       className="success-icon"
@@ -622,7 +670,10 @@ function App() {
     </div>
   );
 
-  // Explorer.
+  // ========================================
+  // EXPLORER
+  // ========================================
+
   const renderExplorer = () => (
     <div className="workspace-page">
       <div className="page-heading">
@@ -693,7 +744,10 @@ function App() {
     </div>
   );
 
-  // Editor.
+  // ========================================
+  // EDITOR
+  // ========================================
+
   const renderEditor = () => (
     <div className="workspace-page">
       <div className="page-heading">
@@ -703,14 +757,13 @@ function App() {
           </span>
 
           <h1>Редактор кода</h1>
-
           <p>Редактируй код в рабочей области.</p>
         </div>
 
         <div className="heading-actions">
           <button
             className="secondary-button"
-            onClick={copyCode}
+            onClick={() => void copyCode()}
           >
             <Copy size={16} />
             Копировать
@@ -759,7 +812,10 @@ function App() {
     </div>
   );
 
-  // Terminal.
+  // ========================================
+  // TERMINAL
+  // ========================================
+
   const renderTerminal = () => (
     <div className="workspace-page">
       <div className="page-heading">
@@ -800,7 +856,7 @@ function App() {
           {terminalOutput.map((line, index) => (
             <div
               className="terminal-line"
-              key={index}
+              key={`${index}-${line}`}
             >
               {line}
             </div>
@@ -835,7 +891,10 @@ function App() {
     </div>
   );
 
-  // AI Chat.
+  // ========================================
+  // AI CHAT
+  // ========================================
+
   const renderChat = () => (
     <div className="workspace-page chat-page">
       <div className="page-heading">
@@ -847,20 +906,29 @@ function App() {
           <h1>AI Chat</h1>
 
           <p>
-            Общайся с AI-агентами DevMind.
+            Активный агент: {
+              agents.find((agent) => agent.id === activeAgent)?.name
+            }
           </p>
         </div>
       </div>
 
       <ChatPanel
+        key={activeAgent}
         onSendMessage={handleSendAIMessage}
       />
     </div>
   );
 
-  // Страницы приложения.
+  // ========================================
+  // PAGE ROUTER
+  // ========================================
+
   const renderPage = () => {
     switch (activePage) {
+      case 'Dashboard':
+        return renderDashboard();
+
       case 'Explorer':
         return renderExplorer();
 
@@ -870,32 +938,24 @@ function App() {
       case 'Terminal':
         return renderTerminal();
 
-      // Страницы приложения.
-const renderPage = () => {
-  switch (activePage) {
-    case 'Explorer':
-      return renderExplorer();
+      case 'AI Chat':
+        return renderChat();
 
-    case 'Editor':
-      return renderEditor();
+      case 'Settings':
+        return (
+          <Settings
+            onBack={() => setActivePage('Dashboard')}
+          />
+        );
 
-    case 'Terminal':
-      return renderTerminal();
+      default:
+        return renderDashboard();
+    }
+  };
 
-    case 'AI Chat':
-      return renderChat();
-
-    case 'Settings':
-      return (
-        <Settings
-          onBack={() => setActivePage('Dashboard')}
-        />
-      );
-
-    default:
-      return renderDashboard();
-  }
-};
+  // ========================================
+  // SIDEBAR
+  // ========================================
 
   return (
     <div className="app-shell">
@@ -973,6 +1033,8 @@ const renderPage = () => {
           </nav>
         </div>
 
+        {/* Все 9 агентов из agentManager.ts */}
+
         <div className="sidebar-section agents-section">
           <div className="sidebar-label-row">
             <span className="sidebar-label">
@@ -987,16 +1049,13 @@ const renderPage = () => {
 
             return (
               <button
-                key={agent.name}
+                key={agent.id}
                 className={`nav-item agent-nav ${
-                  activeAgent === agent.name
+                  activeAgent === agent.id
                     ? 'agent-active'
                     : ''
                 }`}
-                onClick={() => {
-                  setActiveAgent(agent.name);
-                  setActivePage('AI Chat');
-                }}
+                onClick={() => selectAgent(agent.id)}
               >
                 <Icon size={17} />
                 <span>{agent.name}</span>
@@ -1004,6 +1063,8 @@ const renderPage = () => {
             );
           })}
         </div>
+
+        {/* Sidebar bottom */}
 
         <div className="sidebar-bottom">
           <div className="system-status">
@@ -1051,6 +1112,10 @@ const renderPage = () => {
         </div>
       </aside>
 
+      {/* ================================== */}
+      {/* MAIN AREA */}
+      {/* ================================== */}
+
       <main className="main-area">
         <header className="topbar">
           <div className="topbar-left">
@@ -1066,9 +1131,11 @@ const renderPage = () => {
 
             <div className="breadcrumb">
               <span>DevMind AI</span>
+
               <span className="breadcrumb-divider">
                 /
               </span>
+
               <strong>{activePage}</strong>
             </div>
           </div>
@@ -1100,6 +1167,7 @@ const renderPage = () => {
                 setChatOpen((value) => !value)
               }
               title="Показать или скрыть AI Chat"
+              aria-label="Переключить боковой чат"
             >
               <PanelRightClose size={18} />
             </button>
@@ -1140,13 +1208,22 @@ const renderPage = () => {
         </footer>
       </main>
 
+      {/* ================================== */}
+      {/* CHAT SIDEBAR */}
+      {/* ================================== */}
+
       {chatOpen && activePage !== 'AI Chat' && (
         <aside className="chat-sidebar">
           <ChatPanel
+            key={`sidebar-${activeAgent}`}
             onSendMessage={handleSendAIMessage}
           />
         </aside>
       )}
+
+      {/* ================================== */}
+      {/* FLOATING TERMINAL */}
+      {/* ================================== */}
 
       {terminalOpen && activePage !== 'Terminal' && (
         <button
