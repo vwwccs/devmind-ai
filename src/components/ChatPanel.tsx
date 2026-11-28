@@ -45,6 +45,10 @@ type ChatMessage = {
   agent?: string;
 };
 
+type SavedChatMessage = Omit<ChatMessage, 'timestamp'> & {
+  timestamp: string;
+};
+
 type ChatPanelProps = {
   onSendMessage?: (
     message: string,
@@ -110,19 +114,19 @@ const models = [
     id: 'groq',
     name: 'Groq Cloud',
     provider: 'Cloud AI',
-    status: 'Не подключён',
+    status: 'Cloud provider',
   },
   {
     id: 'ollama',
     name: 'Ollama Local',
     provider: 'Local AI',
-    status: 'Не подключён',
+    status: 'Local provider',
   },
   {
     id: 'auto',
     name: 'Auto Select',
     provider: 'Hybrid AI',
-    status: 'Демонстрационный режим',
+    status: 'Automatic selection',
   },
 ];
 
@@ -135,26 +139,52 @@ const welcomeMessage: ChatMessage = {
   agent: 'developer',
 };
 
+function loadChatHistory(): ChatMessage[] {
+  const saved = loadData<SavedChatMessage[]>(
+    'chat-history',
+    []
+  );
+
+  if (!Array.isArray(saved) || saved.length === 0) {
+    return [welcomeMessage];
+  }
+
+  return saved.map((message) => ({
+    ...message,
+    timestamp: new Date(message.timestamp),
+  }));
+}
+
 export default function ChatPanel({
   onSendMessage,
 }: ChatPanelProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    welcomeMessage,
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    loadChatHistory
+  );
 
   const [input, setInput] = useState('');
-  const [selectedAgent, setSelectedAgent] = useState('developer');
-  const [selectedModel, setSelectedModel] = useState('auto');
 
-  const [agentMenuOpen, setAgentMenuOpen] = useState(false);
-  const [modelMenuOpen, setModelMenuOpen] = useState(false);
+  const [selectedAgent, setSelectedAgent] =
+    useState('developer');
+
+  const [selectedModel, setSelectedModel] =
+    useState('auto');
+
+  const [agentMenuOpen, setAgentMenuOpen] =
+    useState(false);
+
+  const [modelMenuOpen, setModelMenuOpen] =
+    useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
-  const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
+
+  const [copiedMessage, setCopiedMessage] =
+    useState<string | null>(null);
+
   const [errorMessage, setErrorMessage] = useState('');
 
   const [useMemory, setUseMemory] = useState<boolean>(() =>
-    loadData<boolean>('chat-use-memory', true),
+    loadData<boolean>('chat-use-memory', true)
   );
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -162,20 +192,33 @@ export default function ChatPanel({
   const requestIdRef = useRef(0);
 
   const activeAgent =
-    agents.find((agent) => agent.id === selectedAgent) ?? agents[0];
+    agents.find((agent) => agent.id === selectedAgent) ??
+    agents[0];
 
   const activeModel =
-    models.find((model) => model.id === selectedModel) ?? models[2];
+    models.find((model) => model.id === selectedModel) ??
+    models[2];
+
+  useEffect(() => {
+    const savedMessages: SavedChatMessage[] = messages.map(
+      (message) => ({
+        ...message,
+        timestamp: message.timestamp.toISOString(),
+      })
+    );
+
+    saveData('chat-history', savedMessages);
+  }, [messages]);
+
+  useEffect(() => {
+    saveData('chat-use-memory', useMemory);
+  }, [useMemory]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
       behavior: 'smooth',
     });
   }, [messages, isLoading]);
-
-  useEffect(() => {
-    saveData('chat-use-memory', useMemory);
-  }, [useMemory]);
 
   const toggleMemory = () => {
     setUseMemory((current) => !current);
@@ -190,6 +233,8 @@ export default function ChatPanel({
     const currentModel = selectedModel;
     const memoryEnabled = useMemory;
 
+    const currentRequestId = ++requestIdRef.current;
+
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -198,42 +243,37 @@ export default function ChatPanel({
       agent: currentAgent,
     };
 
-    setMessages((previous) => [...previous, userMessage]);
+    setMessages((previous) => [
+      ...previous,
+      userMessage,
+    ]);
+
     setInput('');
     setErrorMessage('');
-
-    if (!onSendMessage) {
-      const demoReply: ChatMessage = {
-        id: `assistant-${Date.now()}`,
-        role: 'assistant',
-        content:
-          'Сообщение получено!\n\nСейчас AI работает в демонстрационном режиме. Чтобы получать настоящие ответы, необходимо подключить AI API через защищённый backend.\n\nВыбранный агент: ' +
-          activeAgent.name +
-          '\nВыбранная модель: ' +
-          activeModel.name +
-          '\nПамять AI: ' +
-          (memoryEnabled ? 'включена' : 'выключена') +
-          '\n\nСледующий этап — подключение AI Memory к backend.',
-        timestamp: new Date(),
-        agent: currentAgent,
-      };
-
-      setMessages((previous) => [...previous, demoReply]);
-      return;
-    }
-
-    const currentRequestId = ++requestIdRef.current;
     setIsLoading(true);
 
     try {
-      const response = await onSendMessage(
-        text,
-        currentModel,
-        currentAgent,
-        memoryEnabled,
-      );
+      let response: string;
 
-      if (currentRequestId !== requestIdRef.current) return;
+      if (onSendMessage) {
+        response = await onSendMessage(
+          text,
+          currentModel,
+          currentAgent,
+          memoryEnabled
+        );
+      } else {
+        response =
+          'AI backend пока не подключён.\n\n' +
+          `Агент: ${activeAgent.name}\n` +
+          `Модель: ${activeModel.name}\n` +
+          `Память: ${memoryEnabled ? 'включена' : 'выключена'}\n\n` +
+          'Для получения настоящих ответов подключи сервер DevMind AI.';
+      }
+
+      if (currentRequestId !== requestIdRef.current) {
+        return;
+      }
 
       const assistantMessage: ChatMessage = {
         id: `assistant-${Date.now()}`,
@@ -248,12 +288,14 @@ export default function ChatPanel({
         assistantMessage,
       ]);
     } catch (error) {
-      if (currentRequestId !== requestIdRef.current) return;
+      if (currentRequestId !== requestIdRef.current) {
+        return;
+      }
 
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Не удалось получить ответ AI.',
+          : 'Не удалось получить ответ AI.'
       );
     } finally {
       if (currentRequestId === requestIdRef.current) {
@@ -272,25 +314,31 @@ export default function ChatPanel({
     setIsLoading(false);
     setMessages([welcomeMessage]);
     setErrorMessage('');
+    setInput('');
   };
 
   const copyMessage = async (message: ChatMessage) => {
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(
+        message.content
+      );
+
       setCopiedMessage(message.id);
 
       window.setTimeout(() => {
         setCopiedMessage((current) =>
-          current === message.id ? null : current,
+          current === message.id ? null : current
         );
       }, 1500);
     } catch {
-      setErrorMessage('Не удалось скопировать сообщение.');
+      setErrorMessage(
+        'Не удалось скопировать сообщение.'
+      );
     }
   };
 
   const handleInputKeyDown = (
-    event: KeyboardEvent<HTMLTextAreaElement>,
+    event: KeyboardEvent<HTMLTextAreaElement>
   ) => {
     if (
       event.key === 'Enter' &&
@@ -347,7 +395,7 @@ export default function ChatPanel({
             title="Настройки AI"
             onClick={() =>
               setErrorMessage(
-                'Настройки AI будут доступны после подключения backend.',
+                'Настройки AI будут доступны после подключения backend.'
               )
             }
           >
@@ -461,12 +509,14 @@ export default function ChatPanel({
           }
         >
           <BrainCircuit size={14} />
-          <span>Память {useMemory ? 'ON' : 'OFF'}</span>
+          <span>
+            Память {useMemory ? 'ON' : 'OFF'}
+          </span>
         </button>
 
         <span className="chat-mode-label">
           <span className="chat-status-dot" />
-          DEMO
+          {onSendMessage ? 'CONNECTED' : 'DEMO'}
         </span>
       </div>
 
@@ -492,15 +542,19 @@ export default function ChatPanel({
                     : 'Вы'}
                 </strong>
 
-                <time>{formatTime(message.timestamp)}</time>
+                <time>
+                  {formatTime(message.timestamp)}
+                </time>
 
-                {message.agent && message.role === 'assistant' && (
-                  <span className="chat-message-agent">
-                    {agents.find(
-                      (agent) => agent.id === message.agent,
-                    )?.name ?? 'AI'}
-                  </span>
-                )}
+                {message.agent &&
+                  message.role === 'assistant' && (
+                    <span className="chat-message-agent">
+                      {agents.find(
+                        (agent) =>
+                          agent.id === message.agent
+                      )?.name ?? 'AI'}
+                    </span>
+                  )}
               </div>
 
               <div className="chat-message-text">
@@ -511,7 +565,9 @@ export default function ChatPanel({
                 <div className="chat-message-actions">
                   <button
                     type="button"
-                    onClick={() => void copyMessage(message)}
+                    onClick={() =>
+                      void copyMessage(message)
+                    }
                     title="Копировать ответ"
                   >
                     {copiedMessage === message.id ? (
@@ -572,7 +628,9 @@ export default function ChatPanel({
           <textarea
             ref={inputRef}
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) =>
+              setInput(event.target.value)
+            }
             onKeyDown={handleInputKeyDown}
             placeholder="Напишите задачу для DevMind AI..."
             rows={2}
@@ -586,14 +644,16 @@ export default function ChatPanel({
                 title="Вложения будут добавлены позже"
                 onClick={() =>
                   setErrorMessage(
-                    'Загрузка файлов будет добавлена на следующем этапе.',
+                    'Загрузка файлов будет добавлена на следующем этапе.'
                   )
                 }
               >
                 <Paperclip size={16} />
               </button>
 
-              <span>Shift + Enter — новая строка</span>
+              <span>
+                Shift + Enter — новая строка
+              </span>
             </div>
 
             {isLoading ? (
@@ -601,7 +661,7 @@ export default function ChatPanel({
                 type="button"
                 className="chat-stop-button"
                 onClick={stopGeneration}
-                title="Остановить ожидание"
+                title="Остановить ожидание ответа"
               >
                 <Square size={14} />
               </button>
