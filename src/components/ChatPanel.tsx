@@ -49,12 +49,18 @@ type SavedChatMessage = Omit<ChatMessage, 'timestamp'> & {
   timestamp: string;
 };
 
+type ChatHistoryItem = {
+  role: 'user' | 'assistant';
+  content: string;
+};
+
 type ChatPanelProps = {
   onSendMessage?: (
     message: string,
     model: string,
     agent: string,
-    useMemory: boolean
+    useMemory: boolean,
+    history: ChatHistoryItem[]
   ) => Promise<string> | string;
 };
 
@@ -149,10 +155,22 @@ function loadChatHistory(): ChatMessage[] {
     return [welcomeMessage];
   }
 
-  return saved.map((message) => ({
-    ...message,
-    timestamp: new Date(message.timestamp),
-  }));
+  return saved
+    .filter(
+      (message) =>
+        message &&
+        (message.role === 'user' ||
+          message.role === 'assistant') &&
+        typeof message.content === 'string'
+    )
+    .map((message) => ({
+      ...message,
+      timestamp: Number.isNaN(
+        new Date(message.timestamp).getTime()
+      )
+        ? new Date()
+        : new Date(message.timestamp),
+    }));
 }
 
 export default function ChatPanel({
@@ -235,6 +253,19 @@ export default function ChatPanel({
 
     const currentRequestId = ++requestIdRef.current;
 
+    const history: ChatHistoryItem[] = messages
+      .filter(
+        (message) =>
+          message.id !== 'welcome' &&
+          (message.role === 'user' ||
+            message.role === 'assistant')
+      )
+      .slice(-20)
+      .map((message) => ({
+        role: message.role,
+        content: message.content,
+      }));
+
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
@@ -260,7 +291,8 @@ export default function ChatPanel({
           text,
           currentModel,
           currentAgent,
-          memoryEnabled
+          memoryEnabled,
+          history
         );
       } else {
         response =
@@ -661,7 +693,7 @@ export default function ChatPanel({
                 type="button"
                 className="chat-stop-button"
                 onClick={stopGeneration}
-                title="Остановить ожидание ответа"
+                title="Остановить отображение ответа"
               >
                 <Square size={14} />
               </button>
