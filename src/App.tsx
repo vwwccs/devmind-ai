@@ -1,4 +1,3 @@
-import Settings from './components/Settings';
 
 import { useState } from 'react';
 import {
@@ -14,7 +13,6 @@ import {
   FolderPlus,
   LayoutDashboard,
   MessageSquare,
-  Monitor,
   Play,
   Plus,
   Send,
@@ -37,16 +35,13 @@ import {
 } from 'lucide-react';
 
 import Settings from './components/Settings';
+import ChatPanel from './components/ChatPanel';
+import { sendAIMessage } from './services/ai';
 
 type Agent = {
   name: string;
   description: string;
   icon: LucideIcon;
-};
-
-type ChatMessage = {
-  role: 'user' | 'assistant';
-  text: string;
 };
 
 type Project = {
@@ -115,12 +110,22 @@ function App() {
 export default App;
 `;
 
+const agentNameMap: Record<string, string> = {
+  developer: 'Developer',
+  architect: 'Architect',
+  debugger: 'Debugger',
+  security: 'Security',
+  database: 'Database',
+  designer: 'UIDesigner',
+  documentation: 'Documentation',
+  research: 'Research',
+};
+
 function App() {
   const [activePage, setActivePage] = useState('Dashboard');
   const [activeAgent, setActiveAgent] = useState('Developer');
   const [activeFile, setActiveFile] = useState('App.tsx');
 
-  const [message, setMessage] = useState('');
   const [projectName, setProjectName] = useState('');
   const [showProjectInput, setShowProjectInput] = useState(false);
 
@@ -136,13 +141,6 @@ function App() {
     'Демонстрационный режим. Команды пока не выполняются в Windows.',
   ]);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: 'assistant',
-      text: 'Привет! Я DevMind AI. Я помогу проектировать приложения, писать код и находить ошибки. Что будем создавать?',
-    },
-  ]);
-
   const [projects, setProjects] = useState<Project[]>(initialProjects);
 
   const navigation = [
@@ -153,21 +151,35 @@ function App() {
     { name: 'AI Chat', icon: MessageSquare },
   ];
 
-  const sendMessage = () => {
-    const text = message.trim();
+  const handleSendAIMessage = async (
+    message: string,
+    model: string,
+    agent: string,
+    useMemory: boolean,
+  ): Promise<string> => {
+    const response = await sendAIMessage({
+      message,
+      model: model === 'auto' ? undefined : model,
+      provider:
+        model === 'groq'
+          ? 'groq'
+          : model === 'ollama'
+            ? 'ollama'
+            : undefined,
+      agent:
+        (agentNameMap[agent] || 'Developer') as
+          | 'Developer'
+          | 'Architect'
+          | 'Debugger'
+          | 'Security'
+          | 'Database'
+          | 'UIDesigner'
+          | 'Documentation'
+          | 'Research',
+      useMemory,
+    });
 
-    if (!text) return;
-
-    setMessages((previous) => [
-      ...previous,
-      { role: 'user', text },
-      {
-        role: 'assistant',
-        text: `Запрос получен. Активный агент: ${activeAgent}. Сейчас DevMind AI работает в демонстрационном режиме. Подключение настоящей AI-модели будет добавлено следующим этапом.`,
-      },
-    ]);
-
-    setMessage('');
+    return response.reply;
   };
 
   const createProject = () => {
@@ -219,22 +231,15 @@ function App() {
     }
   };
 
-  const clearChat = () => {
-    setMessages([
-      {
-        role: 'assistant',
-        text: 'История очищена. Чем займёмся?',
-      },
-    ]);
-  };
-
   const renderDashboard = () => (
     <div className="dashboard-page">
       <div className="page-heading">
         <div>
           <span className="eyebrow">WORKSPACE OVERVIEW</span>
           <h1>Добро пожаловать в DevMind AI</h1>
-          <p>Твоя единая среда для разработки с искусственным интеллектом.</p>
+          <p>
+            Твоя единая среда для разработки с искусственным интеллектом.
+          </p>
         </div>
 
         <button
@@ -415,7 +420,7 @@ function App() {
               <strong>Cloud AI</strong>
             </div>
             <span className="status-dot offline" />
-            <small>Не подключён</small>
+            <small>Проверяется через backend</small>
           </div>
 
           <div className="connection-item">
@@ -424,7 +429,7 @@ function App() {
               <strong>Local AI</strong>
             </div>
             <span className="status-dot offline" />
-            <small>Не подключён</small>
+            <small>Требуется настройка Ollama</small>
           </div>
 
           <div className="connection-item">
@@ -612,84 +617,9 @@ function App() {
           <h1>AI Chat</h1>
           <p>Общайся с AI-агентами DevMind.</p>
         </div>
-
-        <button className="secondary-button" onClick={clearChat}>
-          <Trash2 size={16} />
-          Очистить чат
-        </button>
       </div>
 
-      <section className="standalone-chat content-card">
-        <div className="chat-agent-selector">
-          <Bot size={19} />
-          <select
-            value={activeAgent}
-            onChange={(event) => setActiveAgent(event.target.value)}
-          >
-            {agents.map((agent) => (
-              <option key={agent.name} value={agent.name}>
-                {agent.name}
-              </option>
-            ))}
-          </select>
-          <span className="demo-label">DEMO</span>
-        </div>
-
-        <div className="standalone-messages">
-          {messages.map((item, index) => (
-            <div
-              className={`chat-message ${
-                item.role === 'user' ? 'user-message' : 'assistant-message'
-              }`}
-              key={index}
-            >
-              <div className="message-avatar">
-                {item.role === 'user' ? (
-                  <Monitor size={17} />
-                ) : (
-                  <Bot size={17} />
-                )}
-              </div>
-              <div className="message-content">
-                <strong>
-                  {item.role === 'user' ? 'Ты' : 'DevMind AI'}
-                </strong>
-                <p>{item.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <form
-          className="chat-input"
-          onSubmit={(event) => {
-            event.preventDefault();
-            sendMessage();
-          }}
-        >
-          <textarea
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                sendMessage();
-              }
-            }}
-            placeholder="Напиши сообщение DevMind AI..."
-            rows={2}
-          />
-
-          <button
-            className="send-button"
-            type="submit"
-            disabled={!message.trim()}
-            aria-label="Отправить сообщение"
-          >
-            <Send size={18} />
-          </button>
-        </form>
-      </section>
+      <ChatPanel onSendMessage={handleSendAIMessage} />
     </div>
   );
 
@@ -851,7 +781,7 @@ function App() {
 
             <button
               className="icon-button"
-              onClick={() => setChatOpen(!chatOpen)}
+              onClick={() => setChatOpen((value) => !value)}
               title="Показать или скрыть AI Chat"
             >
               <PanelRightClose size={18} />
@@ -882,7 +812,7 @@ function App() {
           </div>
 
           <div className="footer-right">
-            <span>AI connection: Demo</span>
+            <span>AI connection: Backend required</span>
             <span>Version 1.0.0</span>
           </div>
         </footer>
@@ -890,114 +820,7 @@ function App() {
 
       {chatOpen && activePage !== 'AI Chat' && (
         <aside className="chat-sidebar">
-          <div className="chat-header">
-            <div className="chat-header-title">
-              <div className="chat-header-icon">
-                <Bot size={19} />
-              </div>
-
-              <div>
-                <strong>DevMind AI</strong>
-                <span>AI Assistant · Demo</span>
-              </div>
-            </div>
-
-            <div className="chat-header-actions">
-              <button
-                className="icon-button"
-                onClick={clearChat}
-                title="Очистить чат"
-              >
-                <Trash2 size={16} />
-              </button>
-
-              <button
-                className="icon-button"
-                onClick={() => setChatOpen(false)}
-                title="Закрыть чат"
-              >
-                <X size={17} />
-              </button>
-            </div>
-          </div>
-
-          <div className="chat-agent-selector compact">
-            <Sparkles size={16} />
-
-            <select
-              value={activeAgent}
-              onChange={(event) => setActiveAgent(event.target.value)}
-            >
-              {agents.map((agent) => (
-                <option key={agent.name} value={agent.name}>
-                  {agent.name}
-                </option>
-              ))}
-            </select>
-
-            <ChevronDown size={14} />
-          </div>
-
-          <div className="chat-messages">
-            {messages.map((item, index) => (
-              <div
-                className={`chat-message ${
-                  item.role === 'user' ? 'user-message' : 'assistant-message'
-                }`}
-                key={index}
-              >
-                <div className="message-avatar">
-                  {item.role === 'user' ? (
-                    <Monitor size={15} />
-                  ) : (
-                    <Bot size={15} />
-                  )}
-                </div>
-
-                <div className="message-content">
-                  <strong>
-                    {item.role === 'user' ? 'Ты' : 'DevMind AI'}
-                  </strong>
-                  <p>{item.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <form
-            className="chat-input compact-input"
-            onSubmit={(event) => {
-              event.preventDefault();
-              sendMessage();
-            }}
-          >
-            <textarea
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  sendMessage();
-                }
-              }}
-              placeholder="Спроси DevMind AI..."
-              rows={2}
-            />
-
-            <button
-              className="send-button"
-              type="submit"
-              disabled={!message.trim()}
-              aria-label="Отправить"
-            >
-              <Send size={17} />
-            </button>
-          </form>
-
-          <div className="chat-disclaimer">
-            <Zap size={12} />
-            AI пока работает в демонстрационном режиме
-          </div>
+          <ChatPanel onSendMessage={handleSendAIMessage} />
         </aside>
       )}
 
@@ -1018,4 +841,3 @@ function App() {
 }
 
 export default App;
-
