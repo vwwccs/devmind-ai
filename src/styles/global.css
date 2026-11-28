@@ -1503,3 +1503,301 @@ select:focus-visible {
   justify-content: flex-end;
   padding-bottom: 25px;
 }
+
+/* ==========================================
+   DEVMIND AI — THEME SYSTEM
+   ========================================== */
+
+/* LIGHT THEME */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f2f4fa;
+  --panel: #ffffff;
+  --panel-light: #e9edf7;
+  --border: rgba(30, 40, 70, 0.12);
+  --muted: #69738c;
+  --text: #202940;
+  --purple: #7656e8;
+  --blue: #397de0;
+
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* SYSTEM THEME */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+
+    --bg: #f2f4fa;
+    --panel: #ffffff;
+    --panel-light: #e9edf7;
+    --border: rgba(30, 40, 70, 0.12);
+    --muted: #69738c;
+    --text: #202940;
+    --purple: #7656e8;
+    --blue: #397de0;
+
+    color: var(--text);
+    background: var(--bg);
+  }
+}
+
+/* LIGHT THEME BACKGROUND */
+:root[data-theme="light"] body,
+:root[data-theme="system"] body {
+  background:
+    radial-gradient(
+      ellipse at 15% 0%,
+      rgba(120, 95, 220, 0.09),
+      transparent 35%
+    ),
+    radial-gradient(
+      ellipse at 90% 90%,
+      rgba(34, 92, 170, 0.06),
+      transparent 35%
+    ),
+    var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] body {
+    background:
+      radial-gradient(
+        ellipse at 15% 0%,
+        rgba(91, 61, 180, 0.13),
+        transparent 35%
+      ),
+      radial-gradient(
+        ellipse at 90% 90%,
+        rgba(34, 92, 170, 0.09),
+        transparent 35%
+      ),
+      var(--bg);
+  }
+}
+
+/* LIGHT THEME PANELS */
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .chat-sidebar,
+:root[data-theme="light"] .topbar,
+:root[data-theme="light"] .app-footer,
+:root[data-theme="system"] .sidebar,
+:root[data-theme="system"] .chat-sidebar,
+:root[data-theme="system"] .topbar,
+:root[data-theme="system"] .app-footer {
+  background: rgba(255, 255, 255, 0.88);
+  color: #202940;
+}
+
+:root[data-theme="light"] .stat-card,
+:root[data-theme="light"] .content-card,
+:root[data-theme="light"] .settings-card,
+:root[data-theme="system"] .stat-card,
+:root[data-theme="system"] .content-card,
+:root[data-theme="system"] .settings-card {
+  background: rgba(255, 255, 255, 0.88);
+  color: #202940;
+  box-shadow: 0 8px 30px rgba(35, 48, 80, 0.06);
+}
+
+:root[data-theme="light"] .editor-card,
+:root[data-theme="light"] .terminal-card,
+:root[data-theme="light"] .chat-input,
+:root[data-theme="light"] .secret-input,
+:root[data-theme="light"] .settings-field input,
+:root[data-theme="light"] .settings-field select,
+:root[data-theme="light"] .project-input-row input,
+:root[data-theme="system"] .editor-card,
+:root[data-theme="system"] .terminal-card,
+:root[data-theme="system"] .chat-input,
+:root[data-theme="system"] .secret-input,
+:root[data-theme="system"] .settings-field input,
+:root[data-theme="system"] .settings-field select,
+:root[data-theme="system"] .project-input-row input {
+  color: #202940;
+  background: #f5f7fc;
+}
+
+:root[data-theme="light"] .page-heading h1,
+:root[data-theme="light"] .section-heading h2,
+:root[data-theme="light"] .settings-section-title h2,
+:root[data-theme="light"] .message-content strong,
+:root[data-theme="light"] .connection-title strong,
+:root[data-theme="system"] .page-heading h1,
+:root[data-theme="system"] .section-heading h2,
+:root[data-theme="system"] .settings-section-title h2,
+:root[data-theme="system"] .message-content strong,
+:root[data-theme="system"] .connection-title strong {
+  color: #202940;
+}
+
+:root[data-theme="light"] .message-content p,
+:root[data-theme="light"] .nav-item,
+:root[data-theme="light"] .file-item,
+:root[data-theme="light"] .project-info strong,
+:root[data-theme="system"] .message-content p,
+:root[data-theme="system"] .nav-item,
+:root[data-theme="system"] .file-item,
+:root[data-theme="system"] .project-info strong {
+  color: #4e5a75;
+}
+
+:root[data-theme="light"] .nav-item:hover,
+:root[data-theme="light"] .file-item:hover,
+:root[data-theme="light"] .file-item.active,
+:root[data-theme="system"] .nav-item:hover,
+:root[data-theme="system"] .file-item:hover,
+:root[data-theme="system"] .file-item.active {
+  background: rgba(100, 110, 150, 0.09);
+}
+
+:root[data-theme="light"] .breadcrumb strong,
+:root[data-theme="system"] .breadcrumb strong {
+  color: #202940;
+}
+
+:root[data-theme="light"] .chat-input textarea,
+:root[data-theme="light"] .terminal-input-row input,
+:root[data-theme="light"] .code-editor,
+:root[data-theme="light"] .project-input-row input,
+:root[data-theme="system"] .chat-input textarea,
+:root[data-theme="system"] .terminal-input-row input,
+:root[data-theme="system"] .code-editor,
+:root[data-theme="system"] .project-input-row input {
+  color: #202940;
+}
+
+:root[data-theme="light"] .settings-field label,
+:root[data-theme="system"] .settings-field label {
+  color: #34415d;
+}
+
+:root[data-theme="light"] .secondary-button,
+:root[data-theme="system"] .secondary-button {
+  color: #4b5874;
+}
+
+:root[data-theme="light"] .terminal-output,
+:root[data-theme="system"] .terminal-output {
+  color: #34415d;
+}
+
+/* SYSTEM THEME DARK OVERRIDES */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .sidebar,
+  :root[data-theme="system"] .chat-sidebar,
+  :root[data-theme="system"] .topbar,
+  :root[data-theme="system"] .app-footer {
+    background: rgba(12, 15, 27, 0.88);
+    color: #e8eaf5;
+  }
+
+  :root[data-theme="system"] .stat-card,
+  :root[data-theme="system"] .content-card,
+  :root[data-theme="system"] .settings-card {
+    background: linear-gradient(
+      145deg,
+      rgba(23, 27, 45, 0.88),
+      rgba(15, 18, 31, 0.92)
+    );
+    color: #e8eaf5;
+  }
+
+  :root[data-theme="system"] .page-heading h1,
+  :root[data-theme="system"] .section-heading h2,
+  :root[data-theme="system"] .settings-section-title h2,
+  :root[data-theme="system"] .message-content strong,
+  :root[data-theme="system"] .connection-title strong,
+  :root[data-theme="system"] .breadcrumb strong {
+    color: #e8eaf5;
+  }
+
+  :root[data-theme="system"] .message-content p,
+  :root[data-theme="system"] .nav-item,
+  :root[data-theme="system"] .file-item,
+  :root[data-theme="system"] .project-info strong {
+    color: #aab1c7;
+  }
+
+  :root[data-theme="system"] .editor-card,
+  :root[data-theme="system"] .terminal-card,
+  :root[data-theme="system"] .chat-input,
+  :root[data-theme="system"] .secret-input,
+  :root[data-theme="system"] .settings-field input,
+  :root[data-theme="system"] .settings-field select,
+  :root[data-theme="system"] .project-input-row input {
+    color: #e8eaf5;
+    background: #0c1020;
+  }
+
+  :root[data-theme="system"] .chat-input textarea,
+  :root[data-theme="system"] .terminal-input-row input,
+  :root[data-theme="system"] .code-editor,
+  :root[data-theme="system"] .project-input-row input {
+    color: #e8eaf5;
+  }
+
+  :root[data-theme="system"] .settings-field label {
+    color: #c9cee0;
+  }
+
+  :root[data-theme="system"] .secondary-button {
+    color: #b7bdd2;
+  }
+
+  :root[data-theme="system"] .terminal-output {
+    color: #a9b7d2;
+  }
+}
+
+/* DISABLE ANIMATIONS */
+:root[data-animations="disabled"] *,
+:root[data-animations="disabled"] *::before,
+:root[data-animations="disabled"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* SMOOTH SCROLLING */
+html {
+  scroll-behavior: smooth;
+}
+
+/* BETTER SELECTION */
+::selection {
+  color: white;
+  background: rgba(126, 94, 255, 0.55);
+}
+
+/* BETTER FOCUS */
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
+}
+
+/* RESPONSIVE SETTINGS */
+@media (max-width: 600px) {
+  .settings-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .settings-card {
+    padding: 15px;
+  }
+
+  .settings-actions {
+    justify-content: stretch;
+  }
+
+  .settings-actions button {
+    width: 100%;
+  }
+}
