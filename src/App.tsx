@@ -1,3 +1,4 @@
+import Settings from './components/Settings';
 
 import { useState } from 'react';
 import {
