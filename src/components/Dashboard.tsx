@@ -1,5 +1,7 @@
 
 import { useMemo, useState } from 'react';
+import './Dashboard.css';
+
 import {
   Activity,
   ArrowDownRight,
