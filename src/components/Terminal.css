@@ -1,0 +1,343 @@
+
+/* =========================================
+   DEVMIND AI — TERMINAL
+   Dark Glass Interface
+========================================= */
+
+.terminal-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 340px;
+  height: 100%;
+  overflow: hidden;
+
+  background: rgba(12, 16, 29, 0.94);
+  border: 1px solid rgba(120, 145, 190, 0.16);
+  border-radius: 14px;
+
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+
+  color: #dce5ff;
+  font-family: "Consolas", "Cascadia Code", monospace;
+  transition: all 0.25s ease;
+}
+
+.terminal-panel * {
+  box-sizing: border-box;
+}
+
+/* HEADER */
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  min-height: 46px;
+  padding: 0 15px;
+
+  background: rgba(255, 255, 255, 0.025);
+  border-bottom: 1px solid rgba(120, 145, 190, 0.12);
+}
+
+.terminal-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #e5ebff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.terminal-title svg {
+  color: #829bff;
+}
+
+.terminal-demo-badge {
+  padding: 3px 7px;
+  border-radius: 5px;
+
+  background: rgba(255, 184, 77, 0.1);
+  border: 1px solid rgba(255, 184, 77, 0.2);
+
+  color: #ffc46b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+.terminal-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.terminal-icon-button {
+  display: grid;
+  place-items: center;
+
+  width: 29px;
+  height: 29px;
+
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+
+  color: #8995b2;
+  cursor: pointer;
+
+  transition: all 0.2s ease;
+}
+
+.terminal-icon-button:hover {
+  background: rgba(130, 155, 255, 0.12);
+  color: #ffffff;
+}
+
+/* TERMINAL BODY */
+
+.terminal-body {
+  flex: 1;
+  min-height: 250px;
+  overflow: auto;
+
+  padding: 12px 16px 18px;
+
+  background:
+    radial-gradient(
+      ellipse at top left,
+      rgba(68, 92, 170, 0.08),
+      transparent 55%
+    ),
+    #0b0f1a;
+
+  cursor: text;
+}
+
+.terminal-top-line {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  margin-bottom: 18px;
+  padding-bottom: 11px;
+
+  border-bottom: 1px solid rgba(120, 145, 190, 0.1);
+
+  color: #65718f;
+  font-size: 11px;
+}
+
+.terminal-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* OUTPUT */
+
+.terminal-output {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+
+  min-height: 150px;
+}
+
+.terminal-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+
+  min-width: 0;
+
+  color: #c5d0ec;
+  font-size: 12px;
+  line-height: 1.65;
+  animation: terminalFadeIn 0.18s ease;
+}
+
+.terminal-line pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  font: inherit;
+}
+
+.terminal-command {
+  color: #8fa8ff;
+}
+
+.terminal-command svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #718fff;
+}
+
+.terminal-output .terminal-output {
+  color: #c5d0ec;
+}
+
+.terminal-error {
+  color: #ff858b;
+}
+
+.terminal-system {
+  color: #7f8da9;
+  font-size: 11px;
+}
+
+/* INPUT */
+
+.terminal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  min-height: 25px;
+  margin-top: 3px;
+
+  color: #829bff;
+}
+
+.terminal-input-row svg {
+  flex-shrink: 0;
+}
+
+.terminal-input-row input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+
+  padding: 3px 0;
+
+  border: none;
+  outline: none;
+  background: transparent;
+
+  color: #e5ebff;
+  caret-color: #829bff;
+
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.terminal-input-row input::placeholder {
+  color: #4d5873;
+}
+
+.terminal-input-row input:focus {
+  outline: none;
+}
+
+/* STATUS BAR */
+
+.terminal-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  min-height: 30px;
+  padding: 0 13px;
+
+  background: rgba(255, 255, 255, 0.025);
+  border-top: 1px solid rgba(120, 145, 190, 0.12);
+
+  color: #77839e;
+  font-size: 10px;
+}
+
+.terminal-statusbar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminal-statusbar svg {
+  color: #28c840;
+}
+
+/* MAXIMIZED */
+
+.terminal-maximized {
+  position: fixed;
+  inset: 12px;
+  z-index: 9999;
+
+  width: auto;
+  height: auto;
+  min-height: 0;
+
+  border-radius: 13px;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.65);
+}
+
+.terminal-maximized .terminal-body {
+  min-height: 0;
+}
+
+/* SCROLLBAR */
+
+.terminal-body::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.terminal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.terminal-body::-webkit-scrollbar-thumb {
+  background: rgba(130, 155, 255, 0.2);
+  border-radius: 10px;
+}
+
+.terminal-body::-webkit-scrollbar-thumb:hover {
+  background: rgba(130, 155, 255, 0.4);
+}
+
+/* ANIMATION */
+
+@keyframes terminalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+  .terminal-panel {
+    min-height: 280px;
+  }
+
+  .terminal-body {
+    padding: 10px;
+  }
+
+  .terminal-line,
+  .terminal-input-row input {
+    font-size: 11px;
+  }
+
+  .terminal-statusbar {
+    font-size: 9px;
+  }
+
+  .terminal-maximized {
+    inset: 5px;
+  }
+}
