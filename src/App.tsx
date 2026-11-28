@@ -1,8 +1,6 @@
 
 import { useState } from 'react';
 
-import AgentHistoryPanel from './components/AgentHistoryPanel';
-
 import {
   Activity,
   Bot,
@@ -20,6 +18,7 @@ import {
   FolderPlus,
   Github,
   HardDrive,
+  History,
   LayoutDashboard,
   Menu,
   MessageSquare,
@@ -43,6 +42,7 @@ import {
 import Settings from './components/Settings';
 import ChatPanel from './components/ChatPanel';
 import AutonomousAgentPanel from './components/AutonomousAgentPanel';
+import AgentHistoryPanel from './components/AgentHistoryPanel';
 
 import { sendAIMessage } from './services/ai';
 import { loadData, saveData } from './services/storage';
@@ -92,8 +92,8 @@ type AppPage =
   | 'Terminal'
   | 'AI Chat'
   | 'Autonomous Agent'
-  | 'Settings'
-  | 'Agent History';
+  | 'Agent History'
+  | 'Settings';
 
 // ==========================================
 // AGENT ICONS
@@ -195,6 +195,7 @@ const navigation: {
   { name: 'Terminal', icon: Terminal },
   { name: 'AI Chat', icon: MessageSquare },
   { name: 'Autonomous Agent', icon: BrainCircuit },
+  { name: 'Agent History', icon: History },
 ];
 
 // ==========================================
@@ -318,7 +319,9 @@ function App() {
     useMemory: boolean,
     history: AIHistoryMessage[] = [],
   ): Promise<string> => {
-    const selectedRole = normalizeAgentRole(agent || activeAgent);
+    const selectedRole = normalizeAgentRole(
+      agent || activeAgent,
+    );
 
     setActiveAgent(selectedRole);
     setAIStatus('connecting');
@@ -438,7 +441,9 @@ function App() {
     switch (action.type) {
       case 'create_folder': {
         if (getFileByPath(path)) {
-          throw new Error('Такая папка или файл уже существует.');
+          throw new Error(
+            'Такая папка или файл уже существует.',
+          );
         }
 
         const parent = getParentPath(path);
@@ -475,7 +480,9 @@ function App() {
         const existing = getFileByPath(path);
 
         if (!existing || existing.type !== 'file') {
-          throw new Error('Файл для изменения не найден.');
+          throw new Error(
+            'Файл для изменения не найден.',
+          );
         }
 
         updateFile(
@@ -494,7 +501,9 @@ function App() {
         const existing = getFileByPath(path);
 
         if (!existing || existing.type !== 'file') {
-          throw new Error('Файл для переименования не найден.');
+          throw new Error(
+            'Файл для переименования не найден.',
+          );
         }
 
         if (
@@ -521,8 +530,10 @@ function App() {
       case 'delete_file': {
         const existing = getFileByPath(path);
 
-        if (!existing) {
-          throw new Error('Файл не найден.');
+        if (!existing || existing.type !== 'file') {
+          throw new Error(
+            'Удаление разрешено только для отдельных файлов.',
+          );
         }
 
         deleteFile(existing.id);
@@ -1183,6 +1194,9 @@ function App() {
       case 'Autonomous Agent':
         return renderAutonomousAgent();
 
+      case 'Agent History':
+        return <AgentHistoryPanel />;
+
       case 'Settings':
         return (
           <Settings
@@ -1196,7 +1210,7 @@ function App() {
   };
 
   // ========================================
-  // SIDEBAR
+  // SIDEBAR AND MAIN UI
   // ========================================
 
   return (
