@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import './ChatPanel.css';
 
 import {
@@ -24,9 +25,10 @@ import {
   Settings2,
   Zap,
   MessageSquare,
+  X,
 } from 'lucide-react';
 
-import './ChatPanel.css';
+import { loadData, saveData } from '../services/storage';
 
 type Agent = {
   id: string;
@@ -48,6 +50,7 @@ type ChatPanelProps = {
     message: string,
     model: string,
     agent: string,
+    useMemory: boolean,
   ) => Promise<string> | string;
 };
 
@@ -150,6 +153,10 @@ export default function ChatPanel({
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const [useMemory, setUseMemory] = useState<boolean>(() =>
+    loadData<boolean>('chat-use-memory', true),
+  );
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const requestIdRef = useRef(0);
@@ -166,17 +173,29 @@ export default function ChatPanel({
     });
   }, [messages, isLoading]);
 
+  useEffect(() => {
+    saveData('chat-use-memory', useMemory);
+  }, [useMemory]);
+
+  const toggleMemory = () => {
+    setUseMemory((current) => !current);
+  };
+
   const sendMessage = async () => {
     const text = input.trim();
 
     if (!text || isLoading) return;
+
+    const currentAgent = selectedAgent;
+    const currentModel = selectedModel;
+    const memoryEnabled = useMemory;
 
     const userMessage: ChatMessage = {
       id: `user-${Date.now()}`,
       role: 'user',
       content: text,
       timestamp: new Date(),
-      agent: selectedAgent,
+      agent: currentAgent,
     };
 
     setMessages((previous) => [...previous, userMessage]);
@@ -192,9 +211,11 @@ export default function ChatPanel({
           activeAgent.name +
           '\nВыбранная модель: ' +
           activeModel.name +
-          '\n\nСледующий этап — подключение Groq Cloud и Ollama через AI Router.',
+          '\nПамять AI: ' +
+          (memoryEnabled ? 'включена' : 'выключена') +
+          '\n\nСледующий этап — подключение AI Memory к backend.',
         timestamp: new Date(),
-        agent: selectedAgent,
+        agent: currentAgent,
       };
 
       setMessages((previous) => [...previous, demoReply]);
@@ -207,8 +228,9 @@ export default function ChatPanel({
     try {
       const response = await onSendMessage(
         text,
-        selectedModel,
-        selectedAgent,
+        currentModel,
+        currentAgent,
+        memoryEnabled,
       );
 
       if (currentRequestId !== requestIdRef.current) return;
@@ -218,7 +240,7 @@ export default function ChatPanel({
         role: 'assistant',
         content: response,
         timestamp: new Date(),
-        agent: selectedAgent,
+        agent: currentAgent,
       };
 
       setMessages((previous) => [
@@ -252,9 +274,7 @@ export default function ChatPanel({
     setErrorMessage('');
   };
 
-  const copyMessage = async (
-    message: ChatMessage,
-  ) => {
+  const copyMessage = async (message: ChatMessage) => {
     try {
       await navigator.clipboard.writeText(message.content);
       setCopiedMessage(message.id);
@@ -270,7 +290,7 @@ export default function ChatPanel({
   };
 
   const handleInputKeyDown = (
-    event: React.KeyboardEvent<HTMLTextAreaElement>,
+    event: KeyboardEvent<HTMLTextAreaElement>,
   ) => {
     if (
       event.key === 'Enter' &&
@@ -427,6 +447,23 @@ export default function ChatPanel({
           )}
         </div>
 
+        <button
+          type="button"
+          className={`chat-memory-toggle ${
+            useMemory ? 'chat-memory-active' : ''
+          }`}
+          onClick={toggleMemory}
+          aria-pressed={useMemory}
+          title={
+            useMemory
+              ? 'Выключить память AI'
+              : 'Включить память AI'
+          }
+        >
+          <BrainCircuit size={14} />
+          <span>Память {useMemory ? 'ON' : 'OFF'}</span>
+        </button>
+
         <span className="chat-mode-label">
           <span className="chat-status-dot" />
           DEMO
@@ -520,6 +557,7 @@ export default function ChatPanel({
             <button
               type="button"
               onClick={() => setErrorMessage('')}
+              title="Закрыть"
             >
               <X size={14} />
             </button>
@@ -555,9 +593,7 @@ export default function ChatPanel({
                 <Paperclip size={16} />
               </button>
 
-              <span>
-                Shift + Enter — новая строка
-              </span>
+              <span>Shift + Enter — новая строка</span>
             </div>
 
             {isLoading ? (
