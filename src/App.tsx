@@ -1,6 +1,8 @@
 
 import { useState } from 'react';
 
+import AgentHistoryPanel from './components/AgentHistoryPanel';
+
 import {
   Activity,
   Bot,
@@ -90,7 +92,8 @@ type AppPage =
   | 'Terminal'
   | 'AI Chat'
   | 'Autonomous Agent'
-  | 'Settings';
+  | 'Settings'
+  | 'Agent History';
 
 // ==========================================
 // AGENT ICONS
