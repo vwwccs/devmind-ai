@@ -1,4 +1,9 @@
 
+import {
+  getAgentPrompt,
+  type AgentRole,
+} from './agentManager';
+
 export type AIProvider = 'groq' | 'openai' | 'ollama' | 'custom';
 
 export type AIMessage = {
@@ -8,7 +13,7 @@ export type AIMessage = {
 
 export type AIRequest = {
   message: string;
-  agent?: string;
+  agent?: AgentRole;
   model?: string;
   provider?: AIProvider;
   history?: AIMessage[];
@@ -35,6 +40,21 @@ export async function sendAIMessage(
     throw new Error('Сообщение не может быть пустым.');
   }
 
+  const agent = request.agent || 'Developer';
+
+  const systemPrompt = getAgentPrompt(agent);
+
+  const history = (request.history || [])
+    .filter(
+      (item) =>
+        item.role === 'user' || item.role === 'assistant'
+    )
+    .slice(-20)
+    .map((item) => ({
+      role: item.role,
+      content: item.content,
+    }));
+
   let response: Response;
 
   try {
@@ -45,15 +65,16 @@ export async function sendAIMessage(
       },
       body: JSON.stringify({
         message,
-        agent: request.agent || 'Developer',
+        agent,
+        systemPrompt,
         model: request.model,
         provider: request.provider,
-        history: request.history || [],
+        history,
       }),
     });
   } catch {
     throw new Error(
-      'Не удалось подключиться к серверу DevMind AI. Проверь подключение и адрес API.'
+      'Не удалось подключиться к серверу DevMind AI. Проверь адрес API и подключение.'
     );
   }
 
@@ -81,14 +102,19 @@ export async function sendAIMessage(
         ? data.message
         : '';
 
-  if (!reply) {
+  if (!reply.trim()) {
     throw new Error('AI вернул пустой ответ.');
   }
 
   return {
     reply,
-    model: typeof data.model === 'string' ? data.model : undefined,
+    model:
+      typeof data.model === 'string'
+        ? data.model
+        : undefined,
     provider:
-      typeof data.provider === 'string' ? data.provider : undefined,
+      typeof data.provider === 'string'
+        ? data.provider
+        : undefined,
   };
 }
