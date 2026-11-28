@@ -26,12 +26,15 @@ import {
   Zap,
   MessageSquare,
   X,
+  FlaskConical,
 } from 'lucide-react';
 
 import { loadData, saveData } from '../services/storage';
+import type { AgentRole } from '../services/agentManager';
 
 type Agent = {
   id: string;
+  role: AgentRole;
   name: string;
   description: string;
   icon: typeof Bot;
@@ -55,6 +58,8 @@ type ChatHistoryItem = {
 };
 
 type ChatPanelProps = {
+  selectedAgent?: AgentRole;
+  onAgentChange?: (role: AgentRole) => void;
   onSendMessage?: (
     message: string,
     model: string,
@@ -67,48 +72,63 @@ type ChatPanelProps = {
 const agents: Agent[] = [
   {
     id: 'developer',
+    role: 'Developer',
     name: 'Developer',
     description: 'Написание и улучшение кода',
     icon: Code2,
   },
   {
     id: 'architect',
+    role: 'Architect',
     name: 'Architect',
     description: 'Архитектура проектов',
     icon: BrainCircuit,
   },
   {
     id: 'debugger',
+    role: 'Debugger',
     name: 'Debugger',
     description: 'Поиск и исправление ошибок',
     icon: Bug,
   },
   {
+    id: 'tester',
+    role: 'Tester',
+    name: 'Tester',
+    description: 'Тестирование и проверка проектов',
+    icon: FlaskConical,
+  },
+  {
     id: 'security',
+    role: 'Security',
     name: 'Security',
     description: 'Защитный анализ кода',
     icon: ShieldCheck,
   },
   {
     id: 'database',
+    role: 'Database',
     name: 'Database',
     description: 'Работа с базами данных',
     icon: Database,
   },
   {
     id: 'designer',
+    role: 'UIDesigner',
     name: 'UI Designer',
     description: 'Интерфейсы и дизайн',
     icon: Palette,
   },
   {
     id: 'documentation',
+    role: 'Documentation',
     name: 'Documentation',
     description: 'Документация проектов',
     icon: BookOpen,
   },
   {
     id: 'research',
+    role: 'Research',
     name: 'Research',
     description: 'Исследование технологий',
     icon: Search,
@@ -140,9 +160,9 @@ const welcomeMessage: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
   content:
-    'Привет! Я DevMind AI — твой интеллектуальный помощник по разработке.\n\nЯ могу помогать с архитектурой проектов, программированием, поиском ошибок, интерфейсами и документацией.\n\nВыбери AI-агента и напиши, что нужно сделать.',
+    'Привет! Я DevMind AI — твой интеллектуальный помощник по разработке.\n\nЯ могу помогать с архитектурой проектов, программированием, поиском ошибок, тестированием, интерфейсами и документацией.\n\nВыбери AI-агента и напиши, что нужно сделать.',
   timestamp: new Date(),
-  agent: 'developer',
+  agent: 'Developer',
 };
 
 function loadChatHistory(): ChatMessage[] {
@@ -155,7 +175,7 @@ function loadChatHistory(): ChatMessage[] {
     return [welcomeMessage];
   }
 
-  return saved
+  const validMessages = saved
     .filter(
       (message) =>
         message &&
@@ -171,9 +191,15 @@ function loadChatHistory(): ChatMessage[] {
         ? new Date()
         : new Date(message.timestamp),
     }));
+
+  return validMessages.length > 0
+    ? validMessages
+    : [welcomeMessage];
 }
 
 export default function ChatPanel({
+  selectedAgent: selectedAgentProp,
+  onAgentChange,
   onSendMessage,
 }: ChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessage[]>(
@@ -182,8 +208,8 @@ export default function ChatPanel({
 
   const [input, setInput] = useState('');
 
-  const [selectedAgent, setSelectedAgent] =
-    useState('developer');
+  const [localSelectedAgent, setLocalSelectedAgent] =
+    useState<AgentRole>('Developer');
 
   const [selectedModel, setSelectedModel] =
     useState('auto');
@@ -209,13 +235,28 @@ export default function ChatPanel({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const requestIdRef = useRef(0);
 
+  // Если App передал выбранного агента, используем общий state.
+  // Иначе используем локальный state компонента.
+  const selectedAgent =
+    selectedAgentProp ?? localSelectedAgent;
+
   const activeAgent =
-    agents.find((agent) => agent.id === selectedAgent) ??
+    agents.find((agent) => agent.role === selectedAgent) ??
     agents[0];
 
   const activeModel =
     models.find((model) => model.id === selectedModel) ??
     models[2];
+
+  const changeAgent = (role: AgentRole) => {
+    if (onAgentChange) {
+      onAgentChange(role);
+    } else {
+      setLocalSelectedAgent(role);
+    }
+
+    setAgentMenuOpen(false);
+  };
 
   useEffect(() => {
     const savedMessages: SavedChatMessage[] = messages.map(
@@ -337,6 +378,8 @@ export default function ChatPanel({
   };
 
   const stopGeneration = () => {
+    // Останавливает отображение результата текущего запроса.
+    // Сам сетевой запрос может продолжить выполняться на сервере.
     requestIdRef.current += 1;
     setIsLoading(false);
   };
@@ -461,14 +504,11 @@ export default function ChatPanel({
                     type="button"
                     key={agent.id}
                     className={
-                      selectedAgent === agent.id
+                      selectedAgent === agent.role
                         ? 'chat-dropdown-active'
                         : ''
                     }
-                    onClick={() => {
-                      setSelectedAgent(agent.id);
-                      setAgentMenuOpen(false);
-                    }}
+                    onClick={() => changeAgent(agent.role)}
                   >
                     <Icon size={15} />
 
@@ -583,8 +623,8 @@ export default function ChatPanel({
                     <span className="chat-message-agent">
                       {agents.find(
                         (agent) =>
-                          agent.id === message.agent
-                      )?.name ?? 'AI'}
+                          agent.role === message.agent
+                      )?.name ?? message.agent}
                     </span>
                   )}
               </div>
