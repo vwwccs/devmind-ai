@@ -50,7 +50,7 @@ type ChatPanelProps = {
     message: string,
     model: string,
     agent: string,
-    useMemory: boolean,
+    useMemory: boolean
   ) => Promise<string> | string;
 };
 
