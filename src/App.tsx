@@ -26,19 +26,73 @@ import {
   Terminal,
   Wifi,
   Zap,
+  Trash2,
+  Copy,
+  Menu,
+  X,
+  Cpu,
+  HardDrive,
+  Github,
+  Clock3,
+  PanelLeftClose,
+  PanelRightClose,
+  type LucideIcon,
 } from 'lucide-react';
 
 type Agent = {
   name: string;
   description: string;
-  icon: typeof Bot;
+  icon: LucideIcon;
+};
+
+type ChatMessage = {
+  role: 'user' | 'assistant';
+  text: string;
+};
+
+type Project = {
+  id: number;
+  name: string;
+  description: string;
+  updated: string;
 };
 
 const agents: Agent[] = [
-  { name: 'Architect', description: 'Архитектура проектов', icon: BrainCircuit },
-  { name: 'Developer', description: 'Написание кода', icon: Code2 },
-  { name: 'Debugger', description: 'Поиск ошибок', icon: Bug },
-  { name: 'Security', description: 'Анализ безопасности', icon: ShieldCheck },
+  {
+    name: 'Architect',
+    description: 'Проектирование архитектуры',
+    icon: BrainCircuit,
+  },
+  {
+    name: 'Developer',
+    description: 'Написание и изменение кода',
+    icon: Code2,
+  },
+  {
+    name: 'Debugger',
+    description: 'Поиск и исправление ошибок',
+    icon: Bug,
+  },
+  {
+    name: 'Security',
+    description: 'Проверка безопасности',
+    icon: ShieldCheck,
+  },
+];
+
+const initialProjects: Project[] = [
+  {
+    id: 1,
+    name: 'DevMind AI',
+    description: 'AI Development Workspace',
+    updated: 'Сегодня',
+  },
+  {
+    id: 2,
+    name: 'My Website',
+    description: 'React + TypeScript',
+    updated: 'Вчера',
+  },
 ];
 
 const initialFiles = [
@@ -48,21 +102,55 @@ const initialFiles = [
   { name: 'README.md', type: 'file' },
 ];
 
-export default function App() {
+const initialCode = `import React from 'react';
+
+function App() {
+  return (
+    <main>
+      <h1>Hello DevMind AI</h1>
+      <p>Your AI development workspace.</p>
+    </main>
+  );
+}
+
+export default App;
+`;
+
+function App() {
+  const [activePage, setActivePage] = useState('Dashboard');
   const [activeAgent, setActiveAgent] = useState('Developer');
-  const [activeTab, setActiveTab] = useState('App.tsx');
+  const [activeFile, setActiveFile] = useState('App.tsx');
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([
+  const [projectName, setProjectName] = useState('');
+  const [showProjectInput, setShowProjectInput] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [chatOpen, setChatOpen] = useState(true);
+  const [terminalOpen, setTerminalOpen] = useState(false);
+  const [code, setCode] = useState(initialCode);
+  const [terminalCommand, setTerminalCommand] = useState('');
+  const [terminalOutput, setTerminalOutput] = useState<string[]>([
+    'DevMind AI Terminal',
+    'Демонстрационный режим. Команды пока не выполняются в Windows.',
+  ]);
+
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Привет! Я DevMind AI. Я помогу создавать проекты, писать код, находить ошибки и анализировать приложения. Что будем создавать?',
+      text: 'Привет! Я DevMind AI. Я помогу проектировать приложения, писать код и находить ошибки. Что будем создавать?',
     },
   ]);
-  const [projectName, setProjectName] = useState('Мой первый проект');
-  const [showProjectInput, setShowProjectInput] = useState(false);
-  const [projects, setProjects] = useState(['Мой первый проект']);
 
-  function sendMessage() {
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
+
+  const navigation = [
+    { name: 'Dashboard', icon: LayoutDashboard },
+    { name: 'Explorer', icon: Folder },
+    { name: 'Editor', icon: Code2 },
+    { name: 'Terminal', icon: Terminal },
+    { name: 'AI Chat', icon: MessageSquare },
+  ];
+
+  const sendMessage = () => {
     const text = message.trim();
 
     if (!text) return;
@@ -72,88 +160,654 @@ export default function App() {
       { role: 'user', text },
       {
         role: 'assistant',
-        text: 'Сообщение принято. AI-подключение будет добавлено на следующем этапе разработки. Сейчас интерфейс работает в демонстрационном режиме.',
+        text: `Запрос получен. Активный агент: ${activeAgent}. Сейчас DevMind AI работает в демонстрационном режиме. Подключение настоящей AI-модели будет добавлено следующим этапом.`,
       },
     ]);
 
     setMessage('');
-  }
+  };
 
-  function createProject() {
+  const createProject = () => {
     const name = projectName.trim();
 
     if (!name) return;
 
-    setProjects((previous) => [...previous, name]);
+    setProjects((previous) => [
+      ...previous,
+      {
+        id: Date.now(),
+        name,
+        description: 'Новый проект',
+        updated: 'Только что',
+      },
+    ]);
+
     setProjectName('');
     setShowProjectInput(false);
-  }
+  };
+
+  const runTerminalCommand = () => {
+    const command = terminalCommand.trim();
+
+    if (!command) return;
+
+    setTerminalOutput((previous) => [
+      ...previous,
+      `> ${command}`,
+      'Команды Windows пока отключены. Здесь будет подключён локальный терминал.',
+    ]);
+
+    setTerminalCommand('');
+  };
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setTerminalOutput((previous) => [
+        ...previous,
+        'Код скопирован в буфер обмена.',
+      ]);
+    } catch {
+      setTerminalOutput((previous) => [
+        ...previous,
+        'Не удалось скопировать код.',
+      ]);
+    }
+  };
+
+  const clearChat = () => {
+    setMessages([
+      {
+        role: 'assistant',
+        text: 'История очищена. Чем займёмся?',
+      },
+    ]);
+  };
+
+  const renderDashboard = () => (
+    <div className="dashboard-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">WORKSPACE OVERVIEW</span>
+          <h1>Добро пожаловать в DevMind AI</h1>
+          <p>Твоя единая среда для разработки с искусственным интеллектом.</p>
+        </div>
+
+        <button
+          className="primary-button"
+          onClick={() => setShowProjectInput(true)}
+        >
+          <Plus size={17} />
+          Новый проект
+        </button>
+      </div>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-icon purple">
+            <Folder size={20} />
+          </div>
+          <span>Проекты</span>
+          <strong>{projects.length}</strong>
+          <small>В рабочем пространстве</small>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon blue">
+            <Bot size={20} />
+          </div>
+          <span>AI Agents</span>
+          <strong>{agents.length}</strong>
+          <small>Доступно в интерфейсе</small>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon green">
+            <Code2 size={20} />
+          </div>
+          <span>Редактор</span>
+          <strong>Ready</strong>
+          <small>Демонстрационный режим</small>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon orange">
+            <Activity size={20} />
+          </div>
+          <span>Система</span>
+          <strong>Online</strong>
+          <small>Интерфейс запущен</small>
+        </div>
+      </div>
+
+      {showProjectInput && (
+        <div className="create-project-panel">
+          <div>
+            <h3>Создать проект</h3>
+            <p>Введи название нового проекта.</p>
+          </div>
+
+          <div className="project-input-row">
+            <input
+              value={projectName}
+              onChange={(event) => setProjectName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') createProject();
+              }}
+              placeholder="Название проекта..."
+              autoFocus
+            />
+
+            <button className="primary-button" onClick={createProject}>
+              Создать
+            </button>
+
+            <button
+              className="icon-button"
+              onClick={() => setShowProjectInput(false)}
+              aria-label="Закрыть"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="dashboard-grid">
+        <section className="content-card">
+          <div className="section-heading">
+            <div>
+              <h2>Последние проекты</h2>
+              <p>Твои рабочие пространства</p>
+            </div>
+
+            <button
+              className="text-button"
+              onClick={() => setActivePage('Explorer')}
+            >
+              Все проекты
+            </button>
+          </div>
+
+          <div className="project-list">
+            {projects.map((project) => (
+              <div className="project-item" key={project.id}>
+                <div className="project-icon">
+                  <Code2 size={20} />
+                </div>
+
+                <div className="project-info">
+                  <strong>{project.name}</strong>
+                  <span>{project.description}</span>
+                </div>
+
+                <span className="project-date">{project.updated}</span>
+
+                <button
+                  className="icon-button"
+                  onClick={() => setActivePage('Editor')}
+                  aria-label="Открыть проект"
+                >
+                  <ChevronDown size={17} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="content-card">
+          <div className="section-heading">
+            <div>
+              <h2>AI Agents</h2>
+              <p>Специализированные помощники</p>
+            </div>
+            <Sparkles size={19} className="muted-icon" />
+          </div>
+
+          <div className="agent-list">
+            {agents.map((agent) => {
+              const Icon = agent.icon;
+
+              return (
+                <button
+                  className={`agent-item ${
+                    activeAgent === agent.name ? 'selected' : ''
+                  }`}
+                  key={agent.name}
+                  onClick={() => setActiveAgent(agent.name)}
+                >
+                  <div className="agent-icon">
+                    <Icon size={19} />
+                  </div>
+
+                  <div>
+                    <strong>{agent.name}</strong>
+                    <span>{agent.description}</span>
+                  </div>
+
+                  {activeAgent === agent.name && (
+                    <CheckCircle2 size={17} className="success-icon" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <section className="content-card system-card">
+        <div className="section-heading">
+          <div>
+            <h2>Подключения</h2>
+            <p>Состояние основных модулей</p>
+          </div>
+          <Settings size={19} className="muted-icon" />
+        </div>
+
+        <div className="connection-grid">
+          <div className="connection-item">
+            <div className="connection-title">
+              <BrainCircuit size={18} />
+              <strong>Cloud AI</strong>
+            </div>
+            <span className="status-dot offline" />
+            <small>Не подключён</small>
+          </div>
+
+          <div className="connection-item">
+            <div className="connection-title">
+              <Cpu size={18} />
+              <strong>Local AI</strong>
+            </div>
+            <span className="status-dot offline" />
+            <small>Не подключён</small>
+          </div>
+
+          <div className="connection-item">
+            <div className="connection-title">
+              <Github size={18} />
+              <strong>GitHub</strong>
+            </div>
+            <span className="status-dot offline" />
+            <small>Не подключён</small>
+          </div>
+
+          <div className="connection-item">
+            <div className="connection-title">
+              <HardDrive size={18} />
+              <strong>Local Files</strong>
+            </div>
+            <span className="status-dot offline" />
+            <small>Доступ не настроен</small>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+
+  const renderExplorer = () => (
+    <div className="workspace-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">FILE EXPLORER</span>
+          <h1>Проводник проектов</h1>
+          <p>Демонстрационная структура файлов проекта.</p>
+        </div>
+      </div>
+
+      <section className="content-card explorer-card">
+        <div className="section-heading">
+          <div>
+            <h2>DevMind Project</h2>
+            <p>Рабочая директория (демо)</p>
+          </div>
+          <FolderPlus size={20} className="muted-icon" />
+        </div>
+
+        <div className="file-list">
+          {initialFiles.map((file) => (
+            <button
+              className={`file-item ${
+                activeFile === file.name ? 'active' : ''
+              }`}
+              key={file.name}
+              onClick={() => {
+                setActiveFile(file.name);
+                if (file.type === 'file') setActivePage('Editor');
+              }}
+            >
+              {file.type === 'folder' ? (
+                <Folder size={18} className="folder-color" />
+              ) : (
+                <FileCode2 size={18} className="file-color" />
+              )}
+              <span>{file.name}</span>
+              <small>{file.type === 'folder' ? 'Папка' : 'Файл'}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+
+  const renderEditor = () => (
+    <div className="workspace-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">CODE EDITOR</span>
+          <h1>Редактор кода</h1>
+          <p>Редактируй код в рабочей области.</p>
+        </div>
+
+        <div className="heading-actions">
+          <button className="secondary-button" onClick={copyCode}>
+            <Copy size={16} />
+            Копировать
+          </button>
+
+          <button
+            className="primary-button"
+            onClick={() => setTerminalOpen(true)}
+          >
+            <Play size={16} />
+            Запустить
+          </button>
+        </div>
+      </div>
+
+      <section className="editor-card">
+        <div className="editor-toolbar">
+          <div className="editor-tab">
+            <FileCode2 size={16} />
+            {activeFile === 'src' ? 'App.tsx' : activeFile}
+          </div>
+
+          <span className="editor-language">TypeScript React</span>
+        </div>
+
+        <textarea
+          className="code-editor"
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          spellCheck={false}
+          aria-label="Редактор кода"
+        />
+
+        <div className="editor-footer">
+          <span>UTF-8</span>
+          <span>TypeScript JSX</span>
+          <span>{code.split('\n').length} строк</span>
+        </div>
+      </section>
+    </div>
+  );
+
+  const renderTerminal = () => (
+    <div className="workspace-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">DEVELOPMENT TOOLS</span>
+          <h1>Terminal</h1>
+          <p>Пока работает только демонстрационный вывод.</p>
+        </div>
+
+        <button
+          className="secondary-button"
+          onClick={() => setTerminalOutput([])}
+        >
+          <Trash2 size={16} />
+          Очистить
+        </button>
+      </div>
+
+      <section className="terminal-card">
+        <div className="terminal-toolbar">
+          <div className="terminal-dots">
+            <span />
+            <span />
+            <span />
+          </div>
+          <span>DevMind Terminal</span>
+          <Terminal size={17} />
+        </div>
+
+        <div className="terminal-output">
+          {terminalOutput.map((line, index) => (
+            <div className="terminal-line" key={index}>
+              {line}
+            </div>
+          ))}
+        </div>
+
+        <form
+          className="terminal-input-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            runTerminalCommand();
+          }}
+        >
+          <span>$</span>
+          <input
+            value={terminalCommand}
+            onChange={(event) => setTerminalCommand(event.target.value)}
+            placeholder="Введите команду..."
+          />
+          <button type="submit" aria-label="Отправить команду">
+            <Send size={17} />
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+
+  const renderChat = () => (
+    <div className="workspace-page chat-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">ARTIFICIAL INTELLIGENCE</span>
+          <h1>AI Chat</h1>
+          <p>Общайся с AI-агентами DevMind.</p>
+        </div>
+
+        <button className="secondary-button" onClick={clearChat}>
+          <Trash2 size={16} />
+          Очистить чат
+        </button>
+      </div>
+
+      <section className="standalone-chat content-card">
+        <div className="chat-agent-selector">
+          <Bot size={19} />
+          <select
+            value={activeAgent}
+            onChange={(event) => setActiveAgent(event.target.value)}
+          >
+            {agents.map((agent) => (
+              <option key={agent.name} value={agent.name}>
+                {agent.name}
+              </option>
+            ))}
+          </select>
+          <span className="demo-label">DEMO</span>
+        </div>
+
+        <div className="standalone-messages">
+          {messages.map((item, index) => (
+            <div
+              className={`chat-message ${
+                item.role === 'user' ? 'user-message' : 'assistant-message'
+              }`}
+              key={index}
+            >
+              <div className="message-avatar">
+                {item.role === 'user' ? (
+                  <Monitor size={17} />
+                ) : (
+                  <Bot size={17} />
+                )}
+              </div>
+              <div className="message-content">
+                <strong>
+                  {item.role === 'user' ? 'Ты' : 'DevMind AI'}
+                </strong>
+                <p>{item.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <form
+          className="chat-input"
+          onSubmit={(event) => {
+            event.preventDefault();
+            sendMessage();
+          }}
+        >
+          <textarea
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+              }
+            }}
+            placeholder="Напиши сообщение DevMind AI..."
+            rows={2}
+          />
+
+          <button
+            className="send-button"
+            type="submit"
+            disabled={!message.trim()}
+            aria-label="Отправить сообщение"
+          >
+            <Send size={18} />
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+
+  const renderPage = () => {
+    switch (activePage) {
+      case 'Explorer':
+        return renderExplorer();
+      case 'Editor':
+        return renderEditor();
+      case 'Terminal':
+        return renderTerminal();
+      case 'AI Chat':
+        return renderChat();
+      default:
+        return renderDashboard();
+    }
+  };
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
+      <aside className={`sidebar ${sidebarOpen ? '' : 'sidebar-hidden'}`}>
         <div className="brand">
-          <div className="brand-icon">
+          <div className="brand-logo">
             <BrainCircuit size={23} />
           </div>
-          <div>
-            <div className="brand-name">DevMind <span>AI</span></div>
-            <div className="brand-subtitle">ULTIMATE WORKSPACE</div>
+          <div className="brand-text">
+            <strong>DevMind</strong>
+            <span>AI WORKSPACE</span>
           </div>
+          <button
+            className="icon-button sidebar-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Скрыть меню"
+          >
+            <PanelLeftClose size={18} />
+          </button>
         </div>
 
-        <div className="workspace-label">WORKSPACE</div>
+        <div className="workspace-switcher">
+          <div className="workspace-avatar">D</div>
+          <div>
+            <strong>My Workspace</strong>
+            <span>Personal account</span>
+          </div>
+          <ChevronDown size={16} />
+        </div>
 
-        <nav className="navigation">
-          <button className="nav-item active">
-            <LayoutDashboard size={18} /> Обзор
-          </button>
-          <button className="nav-item">
-            <Code2 size={18} /> AI Editor
-          </button>
-          <button className="nav-item">
-            <MessageSquare size={18} /> AI Chat
-          </button>
-          <button className="nav-item">
-            <Folder size={18} /> Проекты
-          </button>
-          <button className="nav-item">
-            <Terminal size={18} /> Терминал
-          </button>
-        </nav>
+        <div className="sidebar-section">
+          <span className="sidebar-label">WORKSPACE</span>
 
-        <div className="sidebar-divider" />
+          <nav className="navigation">
+            {navigation.map((item) => {
+              const Icon = item.icon;
 
-        <div className="workspace-label">AI AGENTS</div>
+              return (
+                <button
+                  key={item.name}
+                  className={`nav-item ${
+                    activePage === item.name ? 'active' : ''
+                  }`}
+                  onClick={() => {
+                    setActivePage(item.name);
+                    if (item.name === 'Terminal') setTerminalOpen(true);
+                  }}
+                >
+                  <Icon size={18} />
+                  <span>{item.name}</span>
+                  {item.name === 'AI Chat' && (
+                    <span className="nav-badge">AI</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
 
-        <div className="agent-list">
+        <div className="sidebar-section agents-section">
+          <div className="sidebar-label-row">
+            <span className="sidebar-label">AI AGENTS</span>
+            <Sparkles size={14} />
+          </div>
+
           {agents.map((agent) => {
             const Icon = agent.icon;
 
             return (
               <button
                 key={agent.name}
-                className={`agent-item ${activeAgent === agent.name ? 'selected' : ''}`}
-                onClick={() => setActiveAgent(agent.name)}
+                className={`nav-item agent-nav ${
+                  activeAgent === agent.name ? 'agent-active' : ''
+                }`}
+                onClick={() => {
+                  setActiveAgent(agent.name);
+                  setActivePage('AI Chat');
+                }}
               >
                 <Icon size={17} />
                 <span>{agent.name}</span>
-                {activeAgent === agent.name && <span className="agent-dot" />}
               </button>
             );
           })}
         </div>
 
         <div className="sidebar-bottom">
-          <button className="nav-item">
-            <Settings size={18} /> Настройки
+          <div className="system-status">
+            <span className="status-dot online" />
+            <span>Interface running</span>
+          </div>
+
+          <button
+            className="nav-item"
+            onClick={() => setActivePage('Settings')}
+          >
+            <Settings size={18} />
+            <span>Settings</span>
           </button>
 
-          <div className="profile-card">
-            <div className="avatar">DM</div>
-            <div className="profile-info">
+          <div className="user-profile">
+            <div className="user-avatar">D</div>
+            <div>
               <strong>Developer</strong>
-              <span>Personal workspace</span>
+              <span>Free Workspace</span>
             </div>
             <ChevronDown size={16} />
           </div>
@@ -162,254 +816,192 @@ export default function App() {
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <span className="breadcrumb-separator">/</span>
-            <strong>Overview</strong>
+          <div className="topbar-left">
+            {!sidebarOpen && (
+              <button
+                className="icon-button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Показать меню"
+              >
+                <Menu size={19} />
+              </button>
+            )}
+
+            <div className="breadcrumb">
+              <span>DevMind AI</span>
+              <span className="breadcrumb-divider">/</span>
+              <strong>{activePage}</strong>
+            </div>
           </div>
 
           <div className="topbar-right">
-            <div className="connection-status">
-              <span className="status-dot" />
-              Interface online
-            </div>
-            <button className="icon-button" title="Поиск">
-              <Search size={18} />
-            </button>
-            <button className="icon-button" title="Настройки">
-              <Settings size={18} />
-            </button>
-          </div>
-        </header>
-
-        <div className="dashboard-content">
-          <section className="welcome-section">
-            <div>
-              <div className="eyebrow">
-                <Sparkles size={14} /> YOUR AI DEVELOPMENT ENVIRONMENT
-              </div>
-              <h1>Добро пожаловать в <span>DevMind AI</span></h1>
-              <p>Твоя единая среда для разработки, автоматизации и искусственного интеллекта.</p>
+            <div className="topbar-status">
+              <span className="status-dot online" />
+              <span>System Online</span>
             </div>
 
             <button
-              className="primary-button"
-              onClick={() => setShowProjectInput(true)}
+              className="icon-button"
+              onClick={() => setChatOpen(!chatOpen)}
+              title="Показать или скрыть AI Chat"
             >
-              <Plus size={18} /> Новый проект
+              <PanelRightClose size={18} />
             </button>
-          </section>
 
-          {showProjectInput && (
-            <div className="project-create">
-              <input
-                value={projectName}
-                onChange={(event) => setProjectName(event.target.value)}
-                placeholder="Название проекта"
-              />
-              <button className="primary-button" onClick={createProject}>
-                Создать
-              </button>
-              <button
-                className="secondary-button"
-                onClick={() => setShowProjectInput(false)}
-              >
-                Отмена
-              </button>
-            </div>
-          )}
+            <button
+              className="icon-button"
+              onClick={() => setActivePage('Settings')}
+              aria-label="Настройки"
+            >
+              <Settings size={18} />
+            </button>
 
-          <section className="status-grid">
-            <div className="status-card">
-              <div className="status-card-top">
-                <span>AI SYSTEM</span>
-                <BrainCircuit size={19} />
-              </div>
-              <div className="status-value">Ready</div>
-              <div className="status-description">
-                <CheckCircle2 size={14} /> Интерфейс запущен
-              </div>
-            </div>
+            <div className="topbar-avatar">D</div>
+          </div>
+        </header>
 
-            <div className="status-card">
-              <div className="status-card-top">
-                <span>LOCAL AI</span>
-                <Monitor size={19} />
-              </div>
-              <div className="status-value">Not connected</div>
-              <div className="status-description muted">
-                <Activity size={14} /> Ожидает настройки Ollama
-              </div>
-            </div>
-
-            <div className="status-card">
-              <div className="status-card-top">
-                <span>CLOUD AI</span>
-                <Globe size={19} />
-              </div>
-              <div className="status-value">Not connected</div>
-              <div className="status-description muted">
-                <Wifi size={14} /> Требуется API-подключение
-              </div>
-            </div>
-
-            <div className="status-card">
-              <div className="status-card-top">
-                <span>ACTIVE AGENT</span>
-                <Zap size={19} />
-              </div>
-              <div className="status-value">{activeAgent}</div>
-              <div className="status-description">
-                <CheckCircle2 size={14} /> Агент выбран
-              </div>
-            </div>
-          </section>
-
-          <section className="work-grid">
-            <div className="panel project-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Мои проекты</h2>
-                  <p>Твои рабочие пространства</p>
-                </div>
-                <button
-                  className="icon-button"
-                  onClick={() => setShowProjectInput(true)}
-                >
-                  <FolderPlus size={18} />
-                </button>
-              </div>
-
-              <div className="project-list">
-                {projects.map((project, index) => (
-                  <button
-                    key={`${project}-${index}`}
-                    className="project-row"
-                    onClick={() => setActiveTab('App.tsx')}
-                  >
-                    <div className="project-icon">
-                      <Folder size={19} />
-                    </div>
-                    <div className="project-info">
-                      <strong>{project}</strong>
-                      <span>Cloud workspace · Demo</span>
-                    </div>
-                    <span className="project-arrow">›</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="panel-footer">
-                <span>{projects.length} проекта</span>
-                <span>Cloud storage — не подключено</span>
-              </div>
-            </div>
-
-            <div className="panel editor-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>Code Workspace</h2>
-                  <p>Предпросмотр файлов проекта</p>
-                </div>
-                <div className="editor-actions">
-                  <button className="icon-button" title="Запустить">
-                    <Play size={16} />
-                  </button>
-                  <button className="icon-button" title="Ещё">
-                    <Command size={17} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="editor-tabs">
-                <div className="editor-tab active">
-                  <FileCode2 size={15} />
-                  {activeTab}
-                </div>
-              </div>
-
-              <div className="file-preview">
-                {initialFiles.map((file) => (
-                  <div className="file-row" key={file.name}>
-                    {file.type === 'folder' ? (
-                      <Folder size={16} />
-                    ) : (
-                      <FileCode2 size={16} />
-                    )}
-                    {file.name}
-                  </div>
-                ))}
-              </div>
-
-              <div className="editor-note">
-                <Code2 size={15} />
-                Редактор Monaco будет подключён на следующем этапе.
-              </div>
-            </div>
-          </section>
-
-          <section className="panel chat-panel">
-            <div className="panel-heading">
-              <div>
-                <h2><Bot size={19} /> DevMind AI Assistant</h2>
-                <p>Твой AI-помощник для разработки</p>
-              </div>
-
-              <div className="agent-selector">
-                <span>Agent:</span>
-                <strong>{activeAgent}</strong>
-                <ChevronDown size={15} />
-              </div>
-            </div>
-
-            <div className="chat-messages">
-              {messages.map((item, index) => (
-                <div
-                  className={`chat-message ${item.role}`}
-                  key={`${item.role}-${index}`}
-                >
-                  <div className="chat-avatar">
-                    {item.role === 'assistant' ? <BrainCircuit size={17} /> : 'You'}
-                  </div>
-                  <div className="message-content">
-                    <strong>{item.role === 'assistant' ? 'DevMind AI' : 'Ты'}</strong>
-                    <p>{item.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="chat-input-area">
-              <input
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') sendMessage();
-                }}
-                placeholder={`Спроси ${activeAgent}, что нужно сделать...`}
-              />
-              <button
-                className="send-button"
-                onClick={sendMessage}
-                disabled={!message.trim()}
-                title="Отправить сообщение"
-              >
-                <Send size={18} />
-              </button>
-            </div>
-
-            <div className="chat-hint">
-              <Sparkles size={13} />
-              Сейчас работает демонстрационный режим. AI API подключим отдельно.
-            </div>
-          </section>
-        </div>
+        <div className="page-container">{renderPage()}</div>
 
         <footer className="app-footer">
-          <div><span className="footer-dot" /> DevMind AI Workspace</div>
-          <div>Version 1.0.0 · Hybrid AI Architecture</div>
+          <div className="footer-left">
+            <span>
+              <Wifi size={13} /> DevMind UI
+            </span>
+            <span>
+              <CheckCircle2 size={13} /> Ready
+            </span>
+          </div>
+
+          <div className="footer-right">
+            <span>AI connection: Demo</span>
+            <span>Version 1.0.0</span>
+          </div>
         </footer>
       </main>
+
+      {chatOpen && activePage !== 'AI Chat' && (
+        <aside className="chat-sidebar">
+          <div className="chat-header">
+            <div className="chat-header-title">
+              <div className="chat-header-icon">
+                <Bot size={19} />
+              </div>
+              <div>
+                <strong>DevMind AI</strong>
+                <span>AI Assistant · Demo</span>
+              </div>
+            </div>
+
+            <div className="chat-header-actions">
+              <button
+                className="icon-button"
+                onClick={clearChat}
+                title="Очистить чат"
+              >
+                <Trash2 size={16} />
+              </button>
+              <button
+                className="icon-button"
+                onClick={() => setChatOpen(false)}
+                title="Закрыть чат"
+              >
+                <X size={17} />
+              </button>
+            </div>
+          </div>
+
+          <div className="chat-agent-selector compact">
+            <Sparkles size={16} />
+            <select
+              value={activeAgent}
+              onChange={(event) => setActiveAgent(event.target.value)}
+            >
+              {agents.map((agent) => (
+                <option key={agent.name} value={agent.name}>
+                  {agent.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} />
+          </div>
+
+          <div className="chat-messages">
+            {messages.map((item, index) => (
+              <div
+                className={`chat-message ${
+                  item.role === 'user' ? 'user-message' : 'assistant-message'
+                }`}
+                key={index}
+              >
+                <div className="message-avatar">
+                  {item.role === 'user' ? (
+                    <Monitor size={15} />
+                  ) : (
+                    <Bot size={15} />
+                  )}
+                </div>
+
+                <div className="message-content">
+                  <strong>
+                    {item.role === 'user' ? 'Ты' : 'DevMind AI'}
+                  </strong>
+                  <p>{item.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <form
+            className="chat-input compact-input"
+            onSubmit={(event) => {
+              event.preventDefault();
+              sendMessage();
+            }}
+          >
+            <textarea
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  sendMessage();
+                }
+              }}
+              placeholder="Спроси DevMind AI..."
+              rows={2}
+            />
+
+            <button
+              className="send-button"
+              type="submit"
+              disabled={!message.trim()}
+              aria-label="Отправить"
+            >
+              <Send size={17} />
+            </button>
+          </form>
+
+          <div className="chat-disclaimer">
+            <Zap size={12} />
+            AI пока работает в демонстрационном режиме
+          </div>
+        </aside>
+      )}
+
+      {terminalOpen && activePage !== 'Terminal' && (
+        <button
+          className="floating-terminal"
+          onClick={() => {
+            setActivePage('Terminal');
+            setTerminalOpen(false);
+          }}
+        >
+          <Terminal size={16} />
+          Terminal
+        </button>
+      )}
     </div>
   );
 }
+
+export default App;
