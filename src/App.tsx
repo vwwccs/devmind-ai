@@ -40,9 +40,15 @@ import {
 
 import Settings from './components/Settings';
 import ChatPanel from './components/ChatPanel';
+import AutonomousAgentPanel from './components/AutonomousAgentPanel';
 
 import { sendAIMessage } from './services/ai';
 import { loadData, saveData } from './services/storage';
+
+import {
+  AGENTS,
+  type AgentRole,
+} from './services/agentManager';
 
 import {
   getFiles,
@@ -58,11 +64,6 @@ import type {
   AgentAction,
   ProjectFile,
 } from './services/autonomousAgent';
-
-import {
-  AGENTS,
-  type AgentRole,
-} from './services/agentManager';
 
 // ==========================================
 // TYPES
@@ -88,9 +89,8 @@ type AppPage =
   | 'Editor'
   | 'Terminal'
   | 'AI Chat'
+  | 'Autonomous Agent'
   | 'Settings';
-
-type ChatModel = 'auto' | 'groq' | 'ollama' | string;
 
 // ==========================================
 // AGENT ICONS
@@ -191,7 +191,48 @@ const navigation: {
   { name: 'Editor', icon: Code2 },
   { name: 'Terminal', icon: Terminal },
   { name: 'AI Chat', icon: MessageSquare },
+  { name: 'Autonomous Agent', icon: BrainCircuit },
 ];
+
+// ==========================================
+// PATH HELPERS
+// ==========================================
+
+function normalizePath(path: string): string {
+  return path
+    .replace(/\\/g, '/')
+    .replace(/^\/+|\/+$/g, '');
+}
+
+function getParentPath(path: string): string {
+  const normalized = normalizePath(path);
+  const index = normalized.lastIndexOf('/');
+
+  return index === -1
+    ? ''
+    : normalized.slice(0, index);
+}
+
+function getBaseName(path: string): string {
+  const normalized = normalizePath(path);
+  return normalized.split('/').pop() ?? '';
+}
+
+function validateAgentPath(path: string): string {
+  const normalized = normalizePath(path);
+
+  if (
+    !normalized ||
+    normalized.includes('..') ||
+    normalized.startsWith('/') ||
+    /^[a-zA-Z]:/.test(normalized) ||
+    normalized.includes('\0')
+  ) {
+    throw new Error('Недопустимый путь файла.');
+  }
+
+  return normalized;
+}
 
 // ==========================================
 // APP
@@ -201,7 +242,6 @@ function App() {
   const [activePage, setActivePage] =
     useState<AppPage>('Dashboard');
 
-  // Единое состояние выбранного агента
   const [activeAgent, setActiveAgent] =
     useState<AgentRole>('Developer');
 
@@ -323,6 +363,174 @@ function App() {
       throw new Error(
         'Не удалось получить ответ от DevMind AI.',
       );
+    }
+  };
+
+  // ========================================
+  // AUTONOMOUS AGENT FILES
+  // ========================================
+
+  const getAgentProjectFiles = (): ProjectFile[] => {
+    const storedFiles = getFiles();
+
+    const result: ProjectFile[] = storedFiles
+      .filter((file) => file.type === 'file')
+      .map((file) => ({
+        path: file.path,
+        content: file.content ?? '',
+      }));
+
+    const editorFile = result.find(
+      (file) => file.path === activeFile,
+    );
+
+    if (editorFile) {
+      editorFile.content = code;
+    } else {
+      result.push({
+        path: activeFile,
+        content: code,
+      });
+    }
+
+    return result;
+  };
+
+  // ========================================
+  // CREATE PARENT FOLDERS
+  // ========================================
+
+  const ensureAgentFolders = (path: string) => {
+    const normalized = validateAgentPath(path);
+
+    const parts = normalized.split('/');
+    let currentPath = '';
+
+    for (const part of parts) {
+      currentPath = currentPath
+        ? `${currentPath}/${part}`
+        : part;
+
+      const existing = getFileByPath(currentPath);
+
+      if (!existing) {
+        createFolder(currentPath);
+      } else if (existing.type !== 'folder') {
+        throw new Error(
+          `Путь занят файлом: ${currentPath}`,
+        );
+      }
+    }
+  };
+
+  // ========================================
+  // EXECUTE APPROVED ACTION
+  // ========================================
+
+  const executeAgentAction = async (
+    action: AgentAction,
+  ): Promise<void> => {
+    const path = validateAgentPath(action.path);
+
+    switch (action.type) {
+      case 'create_folder': {
+        if (getFileByPath(path)) {
+          throw new Error('Такая папка или файл уже существует.');
+        }
+
+        const parent = getParentPath(path);
+
+        if (parent) {
+          ensureAgentFolders(parent);
+        }
+
+        createFolder(path);
+        break;
+      }
+
+      case 'create_file': {
+        if (getFileByPath(path)) {
+          throw new Error('Файл уже существует.');
+        }
+
+        const parent = getParentPath(path);
+
+        if (parent) {
+          ensureAgentFolders(parent);
+        }
+
+        createFile(
+          getBaseName(path),
+          action.content ?? '',
+          parent,
+        );
+
+        break;
+      }
+
+      case 'update_file': {
+        const existing = getFileByPath(path);
+
+        if (!existing || existing.type !== 'file') {
+          throw new Error('Файл для изменения не найден.');
+        }
+
+        updateFile(
+          existing.id,
+          action.content ?? '',
+        );
+
+        break;
+      }
+
+      case 'rename_file': {
+        const newPath = validateAgentPath(
+          action.newPath ?? '',
+        );
+
+        const existing = getFileByPath(path);
+
+        if (!existing || existing.type !== 'file') {
+          throw new Error('Файл для переименования не найден.');
+        }
+
+        if (
+          getParentPath(newPath) !==
+          getParentPath(path)
+        ) {
+          throw new Error(
+            'Перемещение между папками пока не поддерживается.',
+          );
+        }
+
+        if (getFileByPath(newPath)) {
+          throw new Error('Новое имя уже занято.');
+        }
+
+        renameFile(
+          existing.id,
+          getBaseName(newPath),
+        );
+
+        break;
+      }
+
+      case 'delete_file': {
+        const existing = getFileByPath(path);
+
+        if (!existing) {
+          throw new Error('Файл не найден.');
+        }
+
+        deleteFile(existing.id);
+        break;
+      }
+
+      default: {
+        throw new Error(
+          'Неизвестное действие автономного агента.',
+        );
+      }
     }
   };
 
@@ -921,6 +1129,34 @@ function App() {
   );
 
   // ========================================
+  // AUTONOMOUS AGENT
+  // ========================================
+
+  const renderAutonomousAgent = () => (
+    <div className="workspace-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">
+            AUTONOMOUS DEVELOPMENT
+          </span>
+
+          <h1>Autonomous Agent</h1>
+
+          <p>
+            AI анализирует проект, предлагает изменения
+            и ждёт твоего подтверждения.
+          </p>
+        </div>
+      </div>
+
+      <AutonomousAgentPanel
+        files={getAgentProjectFiles()}
+        onExecuteAction={executeAgentAction}
+      />
+    </div>
+  );
+
+  // ========================================
   // PAGE ROUTER
   // ========================================
 
@@ -940,6 +1176,9 @@ function App() {
 
       case 'AI Chat':
         return renderChat();
+
+      case 'Autonomous Agent':
+        return renderAutonomousAgent();
 
       case 'Settings':
         return (
