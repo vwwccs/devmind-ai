@@ -1,9 +1,9 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
 import {
   Settings as SettingsIcon,
   BrainCircuit,
-  Monitor,
   Palette,
   Shield,
   Cloud,
@@ -12,59 +12,154 @@ import {
   Eye,
   EyeOff,
   RefreshCw,
+  Monitor,
+  RotateCcw,
 } from 'lucide-react';
+
+import {
+  loadData,
+  saveData,
+} from '../services/storage';
 
 type SettingsProps = {
   onBack?: () => void;
 };
 
-export default function Settings({ onBack }: SettingsProps) {
-  const [provider, setProvider] = useState('groq');
-  const [model, setModel] = useState('llama-3.3-70b-versatile');
+type AppSettings = {
+  provider: string;
+  model: string;
+  theme: string;
+  animations: boolean;
+  localUrl: string;
+};
+
+const defaultSettings: AppSettings = {
+  provider: 'groq',
+  model: 'llama-3.3-70b-versatile',
+  theme: 'dark',
+  animations: true,
+  localUrl: 'http://localhost:11434',
+};
+
+function getInitialSettings(): AppSettings {
+  const saved = loadData<Partial<AppSettings>>(
+    'app-settings',
+    {}
+  );
+
+  return {
+    ...defaultSettings,
+    ...saved,
+  };
+}
+
+export default function Settings({
+  onBack,
+}: SettingsProps) {
+  const [settings, setSettings] =
+    useState<AppSettings>(getInitialSettings);
+
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
-  const [theme, setTheme] = useState('dark');
-  const [animations, setAnimations] = useState(true);
-  const [localUrl, setLocalUrl] = useState('http://localhost:11434');
   const [saved, setSaved] = useState(false);
 
+  const updateSetting = <K extends keyof AppSettings>(
+    key: K,
+    value: AppSettings[K]
+  ) => {
+    setSettings((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+
+    setSaved(false);
+  };
+
+  useEffect(() => {
+    document.documentElement.dataset.theme =
+      settings.theme;
+
+    document.documentElement.dataset.animations =
+      settings.animations ? 'enabled' : 'disabled';
+  }, [settings.theme, settings.animations]);
+
   const saveSettings = () => {
-    // Пока настройки хранятся только в состоянии интерфейса.
-    // Не сохраняй секретные API-ключи в localStorage.
+    saveData('app-settings', settings);
+
+    // API-ключ намеренно не сохраняется в браузере.
+    setApiKey('');
+
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 2500);
+
+    window.setTimeout(() => {
+      setSaved(false);
+    }, 2500);
+  };
+
+  const resetSettings = () => {
+    const confirmed = window.confirm(
+      'Вернуть настройки DevMind AI к значениям по умолчанию?'
+    );
+
+    if (!confirmed) return;
+
+    setSettings(defaultSettings);
+    setApiKey('');
+
+    saveData('app-settings', defaultSettings);
+
+    setSaved(true);
   };
 
   return (
     <div className="settings-page">
       <div className="settings-heading">
         <div>
-          <span className="eyebrow">PREFERENCES</span>
+          <span className="eyebrow">
+            PREFERENCES
+          </span>
+
           <h1>Настройки</h1>
-          <p>Настрой рабочее пространство DevMind AI.</p>
+
+          <p>
+            Настрой рабочее пространство DevMind AI.
+          </p>
         </div>
 
         {onBack && (
-          <button className="secondary-button" onClick={onBack}>
+          <button
+            className="secondary-button"
+            onClick={onBack}
+          >
             Назад
           </button>
         )}
       </div>
 
+      {/* AI PROVIDER */}
       <section className="settings-card">
         <div className="settings-section-title">
           <BrainCircuit size={20} />
+
           <div>
             <h2>AI Provider</h2>
-            <p>Выбери поставщика искусственного интеллекта.</p>
+            <p>
+              Выбери поставщика искусственного интеллекта.
+            </p>
           </div>
         </div>
 
         <div className="settings-field">
-          <label>Поставщик AI</label>
+          <label htmlFor="ai-provider">
+            Поставщик AI
+          </label>
+
           <select
-            value={provider}
-            onChange={(event) => setProvider(event.target.value)}
+            id="ai-provider"
+            value={settings.provider}
+            onChange={(event) =>
+              updateSetting('provider', event.target.value)
+            }
           >
             <option value="groq">Groq Cloud</option>
             <option value="ollama">Ollama Local</option>
@@ -73,16 +168,23 @@ export default function Settings({ onBack }: SettingsProps) {
           </select>
         </div>
 
-        {provider === 'groq' && (
+        {settings.provider === 'groq' && (
           <div className="settings-field">
-            <label>Модель</label>
+            <label htmlFor="ai-model">
+              Модель
+            </label>
+
             <select
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
+              id="ai-model"
+              value={settings.model}
+              onChange={(event) =>
+                updateSetting('model', event.target.value)
+              }
             >
               <option value="llama-3.3-70b-versatile">
                 Llama 3.3 70B
               </option>
+
               <option value="openai/gpt-oss-20b">
                 GPT OSS 20B
               </option>
@@ -90,69 +192,102 @@ export default function Settings({ onBack }: SettingsProps) {
           </div>
         )}
 
-        {provider === 'ollama' && (
+        {settings.provider === 'ollama' && (
           <>
             <div className="settings-field">
-              <label>Локальный сервер Ollama</label>
+              <label htmlFor="ollama-url">
+                Локальный сервер Ollama
+              </label>
+
               <input
-                value={localUrl}
-                onChange={(event) => setLocalUrl(event.target.value)}
+                id="ollama-url"
+                value={settings.localUrl}
+                onChange={(event) =>
+                  updateSetting('localUrl', event.target.value)
+                }
                 placeholder="http://localhost:11434"
               />
             </div>
 
             <div className="settings-info">
               <Cpu size={17} />
+
               <span>
-                Ollama должна быть отдельно установлена и запущена на компьютере.
+                Ollama должна быть отдельно установлена и
+                запущена на компьютере.
               </span>
             </div>
           </>
         )}
 
-        {provider !== 'ollama' && (
+        {settings.provider !== 'ollama' && (
           <div className="settings-field">
-            <label>API Key</label>
+            <label htmlFor="ai-api-key">
+              API Key
+            </label>
+
             <div className="secret-input">
               <input
+                id="ai-api-key"
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
-                onChange={(event) => setApiKey(event.target.value)}
+                onChange={(event) =>
+                  setApiKey(event.target.value)
+                }
                 placeholder="Введи API Key..."
                 autoComplete="off"
               />
+
               <button
                 type="button"
                 className="icon-button"
-                onClick={() => setShowKey(!showKey)}
+                onClick={() =>
+                  setShowKey((current) => !current)
+                }
                 aria-label="Показать или скрыть ключ"
               >
-                {showKey ? <EyeOff size={17} /> : <Eye size={17} />}
+                {showKey ? (
+                  <EyeOff size={17} />
+                ) : (
+                  <Eye size={17} />
+                )}
               </button>
             </div>
 
             <small>
-              Демоверсия: ключ пока не отправляется и не сохраняется.
-              В рабочей версии запросы будут проходить через защищённый сервер.
+              Ключ пока не подключён к серверу и не
+              сохраняется. Не вставляй сюда настоящий
+              секретный ключ до настройки защищённого
+              backend.
             </small>
           </div>
         )}
       </section>
 
+      {/* APPEARANCE */}
       <section className="settings-card">
         <div className="settings-section-title">
           <Palette size={20} />
+
           <div>
             <h2>Внешний вид</h2>
-            <p>Персонализируй интерфейс.</p>
+            <p>
+              Персонализируй интерфейс.
+            </p>
           </div>
         </div>
 
         <div className="settings-field">
-          <label>Тема</label>
+          <label htmlFor="app-theme">
+            Тема
+          </label>
+
           <select
-            value={theme}
-            onChange={(event) => setTheme(event.target.value)}
+            id="app-theme"
+            value={settings.theme}
+            onChange={(event) =>
+              updateSetting('theme', event.target.value)
+            }
           >
             <option value="dark">Dark Glass</option>
             <option value="light">Light</option>
@@ -163,63 +298,133 @@ export default function Settings({ onBack }: SettingsProps) {
         <label className="settings-toggle">
           <span>
             <strong>Анимации интерфейса</strong>
-            <small>Плавные переходы и эффекты.</small>
+
+            <small>
+              Плавные переходы и эффекты.
+            </small>
           </span>
+
           <input
             type="checkbox"
-            checked={animations}
-            onChange={(event) => setAnimations(event.target.checked)}
+            checked={settings.animations}
+            onChange={(event) =>
+              updateSetting(
+                'animations',
+                event.target.checked
+              )
+            }
           />
         </label>
       </section>
 
+      {/* SECURITY */}
       <section className="settings-card">
         <div className="settings-section-title">
           <Shield size={20} />
+
           <div>
             <h2>Безопасность</h2>
-            <p>Контроль доступа к компьютеру.</p>
+            <p>
+              Контроль доступа к компьютеру.
+            </p>
           </div>
         </div>
 
         <div className="settings-info">
           <Shield size={17} />
+
           <span>
-            Управление файлами, запуск команд и другие действия будут
-            запрашивать разрешение перед выполнением.
+            Управление файлами, запуск команд и другие
+            действия должны запрашивать подтверждение
+            перед выполнением. Реальная защита должна
+            обеспечиваться локальным модулем Tauri,
+            а не только этими настройками интерфейса.
+          </span>
+        </div>
+
+        <div className="settings-module">
+          <span>Удаление файлов</span>
+          <span className="module-pending">
+            Confirmation required
+          </span>
+        </div>
+
+        <div className="settings-module">
+          <span>Запуск команд</span>
+          <span className="module-pending">
+            Confirmation required
           </span>
         </div>
       </section>
 
+      {/* SYSTEM */}
       <section className="settings-card">
         <div className="settings-section-title">
           <Cloud size={20} />
+
           <div>
             <h2>Система</h2>
-            <p>Состояние модулей DevMind AI.</p>
+            <p>
+              Состояние модулей DevMind AI.
+            </p>
           </div>
         </div>
 
         <div className="settings-module">
-          <span>React Interface</span>
-          <span className="module-ready">Ready</span>
+          <span>
+            <Monitor size={15} />
+            React Interface
+          </span>
+
+          <span className="module-ready">
+            Ready
+          </span>
         </div>
 
         <div className="settings-module">
-          <span>Tauri Desktop</span>
-          <span className="module-pending">Not connected</span>
+          <span>
+            <Cpu size={15} />
+            Tauri Desktop
+          </span>
+
+          <span className="module-pending">
+            Not connected
+          </span>
         </div>
 
         <div className="settings-module">
-          <span>AI Backend</span>
-          <span className="module-pending">Not connected</span>
+          <span>
+            <BrainCircuit size={15} />
+            AI Backend
+          </span>
+
+          <span className="module-pending">
+            Not verified
+          </span>
         </div>
       </section>
 
+      {/* ACTIONS */}
       <div className="settings-actions">
-        <button className="primary-button" onClick={saveSettings}>
-          {saved ? <Check size={17} /> : <RefreshCw size={16} />}
-          {saved ? 'Применено в интерфейсе' : 'Применить'}
+        <button
+          className="secondary-button"
+          onClick={resetSettings}
+        >
+          <RotateCcw size={16} />
+          Сбросить
+        </button>
+
+        <button
+          className="primary-button"
+          onClick={saveSettings}
+        >
+          {saved ? (
+            <Check size={17} />
+          ) : (
+            <RefreshCw size={16} />
+          )}
+
+          {saved ? 'Сохранено' : 'Сохранить настройки'}
         </button>
       </div>
     </div>
