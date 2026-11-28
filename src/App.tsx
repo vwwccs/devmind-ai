@@ -870,16 +870,32 @@ function App() {
       case 'Terminal':
         return renderTerminal();
 
-      case 'AI Chat':
-        return renderChat();
+      // Страницы приложения.
+const renderPage = () => {
+  switch (activePage) {
+    case 'Explorer':
+      return renderExplorer();
 
-      case 'Settings':
-        return <Settings />;
+    case 'Editor':
+      return renderEditor();
 
-      default:
-        return renderDashboard();
-    }
-  };
+    case 'Terminal':
+      return renderTerminal();
+
+    case 'AI Chat':
+      return renderChat();
+
+    case 'Settings':
+      return (
+        <Settings
+          onBack={() => setActivePage('Dashboard')}
+        />
+      );
+
+    default:
+      return renderDashboard();
+  }
+};
 
   return (
     <div className="app-shell">
