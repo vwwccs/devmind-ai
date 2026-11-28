@@ -45,6 +45,21 @@ import { sendAIMessage } from './services/ai';
 import { loadData, saveData } from './services/storage';
 
 import {
+  getFiles,
+  getFileByPath,
+  createFile,
+  createFolder,
+  updateFile,
+  renameFile,
+  deleteFile,
+} from './services/fileManager';
+
+import type {
+  AgentAction,
+  ProjectFile,
+} from './services/autonomousAgent';
+
+import {
   AGENTS,
   type AgentRole,
 } from './services/agentManager';
