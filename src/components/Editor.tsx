@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import './Editor.css';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import {
   Code2,
