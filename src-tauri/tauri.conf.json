@@ -1,7 +1,37 @@
-"bundle": {
-  "active": true,
-  "targets": "all",
-  "icon": [
-    "icons/icon.ico"
-  ]
+
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DevMind AI",
+  "version": "1.0.0",
+  "identifier": "com.devmind.ai",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "DevMind AI",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1000,
+        "minHeight": 650,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
 }
