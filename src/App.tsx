@@ -75,6 +75,8 @@ type AppPage =
   | 'AI Chat'
   | 'Settings';
 
+type ChatModel = 'auto' | 'groq' | 'ollama' | string;
+
 // ==========================================
 // AGENT ICONS
 // ==========================================
@@ -91,7 +93,6 @@ const AGENT_ICONS: Record<AgentRole, LucideIcon> = {
   Research: Search,
 };
 
-// Используем единый список из agentManager.ts.
 const agents = AGENTS.map((agent) => ({
   ...agent,
   icon: AGENT_ICONS[agent.id],
@@ -185,6 +186,7 @@ function App() {
   const [activePage, setActivePage] =
     useState<AppPage>('Dashboard');
 
+  // Единое состояние выбранного агента
   const [activeAgent, setActiveAgent] =
     useState<AgentRole>('Developer');
 
@@ -221,6 +223,10 @@ function App() {
     loadData<Project[]>('projects', initialProjects),
   );
 
+  const currentAgent = agents.find(
+    (agent) => agent.id === activeAgent,
+  );
+
   // ========================================
   // PROJECT STORAGE
   // ========================================
@@ -228,6 +234,19 @@ function App() {
   const updateProjects = (nextProjects: Project[]) => {
     setProjects(nextProjects);
     saveData('projects', nextProjects);
+  };
+
+  // ========================================
+  // AGENT SELECTION
+  // ========================================
+
+  const selectAgent = (role: AgentRole) => {
+    setActiveAgent(role);
+    setActivePage('AI Chat');
+  };
+
+  const handleAgentChange = (value: AgentRole) => {
+    setActiveAgent(normalizeAgentRole(value));
   };
 
   // ========================================
@@ -241,11 +260,12 @@ function App() {
     useMemory: boolean,
     history: AIHistoryMessage[] = [],
   ): Promise<string> => {
+    const selectedRole = normalizeAgentRole(agent || activeAgent);
+
+    setActiveAgent(selectedRole);
     setAIStatus('connecting');
 
     try {
-      const selectedRole = normalizeAgentRole(agent);
-
       const selectedProvider =
         model === 'groq'
           ? 'groq'
@@ -262,15 +282,10 @@ function App() {
 
       const response = await sendAIMessage({
         message: message.trim(),
-
         agent: selectedRole,
-
         provider: selectedProvider,
-
         model: selectedModel,
-
         useMemory,
-
         history: history
           .filter(
             (item) =>
@@ -280,7 +295,6 @@ function App() {
           .slice(-20),
       });
 
-      setActiveAgent(selectedRole);
       setAIStatus('online');
 
       return response.reply;
@@ -368,15 +382,6 @@ function App() {
         'Не удалось скопировать код.',
       ]);
     }
-  };
-
-  // ========================================
-  // AGENT SELECTION
-  // ========================================
-
-  const selectAgent = (role: AgentRole) => {
-    setActiveAgent(role);
-    setActivePage('AI Chat');
   };
 
   // ========================================
@@ -576,9 +581,7 @@ function App() {
               return (
                 <button
                   className={`agent-item ${
-                    activeAgent === agent.id
-                      ? 'selected'
-                      : ''
+                    activeAgent === agent.id ? 'selected' : ''
                   }`}
                   key={agent.id}
                   onClick={() => selectAgent(agent.id)}
@@ -627,9 +630,7 @@ function App() {
 
             <span
               className={`status-dot ${
-                aiStatus === 'online'
-                  ? 'online'
-                  : 'offline'
+                aiStatus === 'online' ? 'online' : 'offline'
               }`}
             />
 
@@ -678,10 +679,7 @@ function App() {
     <div className="workspace-page">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">
-            FILE EXPLORER
-          </span>
-
+          <span className="eyebrow">FILE EXPLORER</span>
           <h1>Проводник проектов</h1>
 
           <p>
@@ -733,9 +731,7 @@ function App() {
               <span>{file.name}</span>
 
               <small>
-                {file.type === 'folder'
-                  ? 'Папка'
-                  : 'Файл'}
+                {file.type === 'folder' ? 'Папка' : 'Файл'}
               </small>
             </button>
           ))}
@@ -752,10 +748,7 @@ function App() {
     <div className="workspace-page">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">
-            CODE EDITOR
-          </span>
-
+          <span className="eyebrow">CODE EDITOR</span>
           <h1>Редактор кода</h1>
           <p>Редактируй код в рабочей области.</p>
         </div>
@@ -783,9 +776,7 @@ function App() {
         <div className="editor-toolbar">
           <div className="editor-tab">
             <FileCode2 size={16} />
-            {activeFile === 'src'
-              ? 'App.tsx'
-              : activeFile}
+            {activeFile === 'src' ? 'App.tsx' : activeFile}
           </div>
 
           <span className="editor-language">
@@ -796,9 +787,7 @@ function App() {
         <textarea
           className="code-editor"
           value={code}
-          onChange={(event) =>
-            setCode(event.target.value)
-          }
+          onChange={(event) => setCode(event.target.value)}
           spellCheck={false}
           aria-label="Редактор кода"
         />
@@ -820,10 +809,7 @@ function App() {
     <div className="workspace-page">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">
-            DEVELOPMENT TOOLS
-          </span>
-
+          <span className="eyebrow">DEVELOPMENT TOOLS</span>
           <h1>Terminal</h1>
 
           <p>
@@ -906,15 +892,14 @@ function App() {
           <h1>AI Chat</h1>
 
           <p>
-            Активный агент: {
-              agents.find((agent) => agent.id === activeAgent)?.name
-            }
+            Активный агент: {currentAgent?.name ?? activeAgent}
           </p>
         </div>
       </div>
 
       <ChatPanel
-        key={activeAgent}
+        selectedAgent={activeAgent}
+        onAgentChange={handleAgentChange}
         onSendMessage={handleSendAIMessage}
       />
     </div>
@@ -995,9 +980,7 @@ function App() {
         </div>
 
         <div className="sidebar-section">
-          <span className="sidebar-label">
-            WORKSPACE
-          </span>
+          <span className="sidebar-label">WORKSPACE</span>
 
           <nav className="navigation">
             {navigation.map((item) => {
@@ -1007,9 +990,7 @@ function App() {
                 <button
                   key={item.name}
                   className={`nav-item ${
-                    activePage === item.name
-                      ? 'active'
-                      : ''
+                    activePage === item.name ? 'active' : ''
                   }`}
                   onClick={() => {
                     setActivePage(item.name);
@@ -1023,9 +1004,7 @@ function App() {
                   <span>{item.name}</span>
 
                   {item.name === 'AI Chat' && (
-                    <span className="nav-badge">
-                      AI
-                    </span>
+                    <span className="nav-badge">AI</span>
                   )}
                 </button>
               );
@@ -1033,14 +1012,9 @@ function App() {
           </nav>
         </div>
 
-        {/* Все 9 агентов из agentManager.ts */}
-
         <div className="sidebar-section agents-section">
           <div className="sidebar-label-row">
-            <span className="sidebar-label">
-              AI AGENTS
-            </span>
-
+            <span className="sidebar-label">AI AGENTS</span>
             <Sparkles size={14} />
           </div>
 
@@ -1051,9 +1025,7 @@ function App() {
               <button
                 key={agent.id}
                 className={`nav-item agent-nav ${
-                  activeAgent === agent.id
-                    ? 'agent-active'
-                    : ''
+                  activeAgent === agent.id ? 'agent-active' : ''
                 }`}
                 onClick={() => selectAgent(agent.id)}
               >
@@ -1063,8 +1035,6 @@ function App() {
             );
           })}
         </div>
-
-        {/* Sidebar bottom */}
 
         <div className="sidebar-bottom">
           <div className="system-status">
@@ -1089,9 +1059,7 @@ function App() {
 
           <button
             className={`nav-item ${
-              activePage === 'Settings'
-                ? 'active'
-                : ''
+              activePage === 'Settings' ? 'active' : ''
             }`}
             onClick={() => setActivePage('Settings')}
           >
@@ -1112,9 +1080,7 @@ function App() {
         </div>
       </aside>
 
-      {/* ================================== */}
       {/* MAIN AREA */}
-      {/* ================================== */}
 
       <main className="main-area">
         <header className="topbar">
@@ -1131,11 +1097,7 @@ function App() {
 
             <div className="breadcrumb">
               <span>DevMind AI</span>
-
-              <span className="breadcrumb-divider">
-                /
-              </span>
-
+              <span className="breadcrumb-divider">/</span>
               <strong>{activePage}</strong>
             </div>
           </div>
@@ -1163,9 +1125,7 @@ function App() {
 
             <button
               className="icon-button"
-              onClick={() =>
-                setChatOpen((value) => !value)
-              }
+              onClick={() => setChatOpen((value) => !value)}
               title="Показать или скрыть AI Chat"
               aria-label="Переключить боковой чат"
             >
@@ -1208,22 +1168,19 @@ function App() {
         </footer>
       </main>
 
-      {/* ================================== */}
       {/* CHAT SIDEBAR */}
-      {/* ================================== */}
 
       {chatOpen && activePage !== 'AI Chat' && (
         <aside className="chat-sidebar">
           <ChatPanel
-            key={`sidebar-${activeAgent}`}
+            selectedAgent={activeAgent}
+            onAgentChange={handleAgentChange}
             onSendMessage={handleSendAIMessage}
           />
         </aside>
       )}
 
-      {/* ================================== */}
       {/* FLOATING TERMINAL */}
-      {/* ================================== */}
 
       {terminalOpen && activePage !== 'Terminal' && (
         <button
