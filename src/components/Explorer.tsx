@@ -1,5 +1,7 @@
 
 import { useMemo, useState } from 'react';
+import './Explorer.css';
+
 import {
   Folder,
   FolderOpen,
